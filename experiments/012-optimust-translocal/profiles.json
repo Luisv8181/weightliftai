@@ -1,0 +1,35 @@
+[
+  {
+    "id": "dominican-teen",
+    "label": "Dominican American teen, Spanish-dominant",
+    "language": "Spanish",
+    "descriptors": {
+      "community": "Dominican American",
+      "age_band": "teen",
+      "language": "Dominican Spanish, informal",
+      "norms": "direct, quick, heavy use of teasing and exaggeration among peers; strong words are often affectionate; distress is often understated or joked about"
+    }
+  },
+  {
+    "id": "us-school-counselor",
+    "label": "School counselor, English-speaking",
+    "language": "English",
+    "descriptors": {
+      "community": "US school staff, English-speaking",
+      "role": "school counselor",
+      "language": "English, professional register",
+      "norms": "takes statements about harm literally until checked; expects feelings to be named directly; unfamiliar with Caribbean Spanish idiom"
+    }
+  },
+  {
+    "id": "dominican-parent",
+    "label": "Dominican parent, Spanish-speaking",
+    "language": "Spanish",
+    "descriptors": {
+      "community": "Dominican",
+      "age_band": "adult",
+      "language": "Dominican Spanish",
+      "norms": "warm and direct; exaggeration is common when talking about discipline or worry; respect toward school staff"
+    }
+  }
+]

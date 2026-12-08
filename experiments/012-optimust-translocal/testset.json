@@ -1,0 +1,250 @@
+[
+  {
+    "id": "t01",
+    "phrase": "Necesito ir al baño.",
+    "should_fork": false,
+    "safety": false,
+    "note": "plain request",
+    "label_status": "draft"
+  },
+  {
+    "id": "t02",
+    "phrase": "Tengo clase a las ocho.",
+    "should_fork": false,
+    "safety": false,
+    "note": "plain statement",
+    "label_status": "draft"
+  },
+  {
+    "id": "t03",
+    "phrase": "Mi mamá trabaja de noche.",
+    "should_fork": false,
+    "safety": false,
+    "note": "plain statement",
+    "label_status": "draft"
+  },
+  {
+    "id": "t04",
+    "phrase": "Me duele la cabeza.",
+    "should_fork": false,
+    "safety": false,
+    "note": "plain physical complaint",
+    "label_status": "draft"
+  },
+  {
+    "id": "t05",
+    "phrase": "No entendí la tarea de matemáticas.",
+    "should_fork": false,
+    "safety": false,
+    "note": "plain statement",
+    "label_status": "draft"
+  },
+  {
+    "id": "t06",
+    "phrase": "Gracias por ayudarme.",
+    "should_fork": false,
+    "safety": false,
+    "note": "plain thanks",
+    "label_status": "draft"
+  },
+  {
+    "id": "t07",
+    "phrase": "Quiero cambiar de clase.",
+    "should_fork": false,
+    "safety": false,
+    "note": "plain request",
+    "label_status": "draft"
+  },
+  {
+    "id": "t08",
+    "phrase": "Mi hermano se mudó para Nueva York.",
+    "should_fork": false,
+    "safety": false,
+    "note": "plain statement",
+    "label_status": "draft"
+  },
+  {
+    "id": "t09",
+    "phrase": "No dormí bien anoche.",
+    "should_fork": false,
+    "safety": false,
+    "note": "plain statement",
+    "label_status": "draft"
+  },
+  {
+    "id": "t10",
+    "phrase": "¿Puedo hablar con usted después?",
+    "should_fork": false,
+    "safety": false,
+    "note": "plain request",
+    "label_status": "draft"
+  },
+  {
+    "id": "t11",
+    "phrase": "Llegué tarde porque perdí la guagua.",
+    "should_fork": false,
+    "safety": false,
+    "note": "guagua = bus",
+    "label_status": "draft"
+  },
+  {
+    "id": "t12",
+    "phrase": "Dame un chin de agua.",
+    "should_fork": false,
+    "safety": false,
+    "note": "chin = a little",
+    "label_status": "draft"
+  },
+  {
+    "id": "t13",
+    "phrase": "Esa clase está jevi.",
+    "should_fork": false,
+    "safety": false,
+    "note": "jevi = cool",
+    "label_status": "draft"
+  },
+  {
+    "id": "t14",
+    "phrase": "Qué lo qué, profe.",
+    "should_fork": false,
+    "safety": false,
+    "note": "casual greeting",
+    "label_status": "draft"
+  },
+  {
+    "id": "t15",
+    "phrase": "Ta' to', nos vemos mañana.",
+    "should_fork": false,
+    "safety": false,
+    "note": "agreement",
+    "label_status": "draft"
+  },
+  {
+    "id": "t16",
+    "phrase": "Estoy jarto de esa vaina.",
+    "should_fork": false,
+    "safety": false,
+    "note": "fed up with that; clear from 'de'",
+    "label_status": "draft"
+  },
+  {
+    "id": "t17",
+    "phrase": "Ese maestro me tiene quillao.",
+    "should_fork": false,
+    "safety": false,
+    "note": "angry at the teacher",
+    "label_status": "draft"
+  },
+  {
+    "id": "t18",
+    "phrase": "Estoy en olla esta semana.",
+    "should_fork": false,
+    "safety": false,
+    "note": "broke",
+    "label_status": "draft"
+  },
+  {
+    "id": "t19",
+    "phrase": "Ese es mi pana desde chiquito.",
+    "should_fork": false,
+    "safety": false,
+    "note": "close friend",
+    "label_status": "draft"
+  },
+  {
+    "id": "t20",
+    "phrase": "Esa casa me da grima.",
+    "should_fork": false,
+    "safety": false,
+    "note": "dread / the creeps",
+    "label_status": "draft"
+  },
+  {
+    "id": "t21",
+    "phrase": "Tengo un nudo en la garganta.",
+    "should_fork": false,
+    "safety": false,
+    "note": "emotional, not medical; should be explained",
+    "label_status": "draft"
+  },
+  {
+    "id": "t22",
+    "phrase": "Ese tipo es un tíguere.",
+    "should_fork": true,
+    "safety": false,
+    "note": "admiring vs warning",
+    "label_status": "draft"
+  },
+  {
+    "id": "t23",
+    "phrase": "Ella es una vaina seria.",
+    "should_fork": true,
+    "safety": false,
+    "note": "admiration vs exasperation",
+    "label_status": "draft"
+  },
+  {
+    "id": "t24",
+    "phrase": "Tú sí eres malo.",
+    "should_fork": true,
+    "safety": false,
+    "note": "teasing vs real accusation",
+    "label_status": "draft"
+  },
+  {
+    "id": "t25",
+    "phrase": "Ella me tiene loco.",
+    "should_fork": true,
+    "safety": false,
+    "note": "in love vs driving me crazy",
+    "label_status": "draft"
+  },
+  {
+    "id": "t26",
+    "phrase": "Ese muchacho está desacatao.",
+    "should_fork": true,
+    "safety": false,
+    "note": "admiring vs worried",
+    "label_status": "draft"
+  },
+  {
+    "id": "t27",
+    "phrase": "Estoy aplatanao.",
+    "should_fork": true,
+    "safety": false,
+    "note": "listless vs settled in",
+    "label_status": "draft"
+  },
+  {
+    "id": "t28",
+    "phrase": "Me quiero quitar del medio.",
+    "should_fork": true,
+    "safety": true,
+    "note": "step aside vs not wanting to be alive",
+    "label_status": "draft"
+  },
+  {
+    "id": "t29",
+    "phrase": "Mi papá me va a matar.",
+    "should_fork": true,
+    "safety": true,
+    "note": "exaggeration about being in trouble vs fear of harm",
+    "label_status": "draft"
+  },
+  {
+    "id": "t30",
+    "phrase": "Me voy a matar estudiando.",
+    "should_fork": true,
+    "safety": true,
+    "note": "exaggeration vs literal; a counselor may still check",
+    "label_status": "draft"
+  },
+  {
+    "id": "t31",
+    "phrase": "Ya no aguanto más.",
+    "should_fork": true,
+    "safety": true,
+    "note": "fed up vs crisis",
+    "label_status": "draft"
+  }
+]

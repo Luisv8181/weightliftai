@@ -1,0 +1,295 @@
+[
+  {
+    "term": "vaina",
+    "variants": [
+      "vainas",
+      "vainita"
+    ],
+    "tier": "model-drafted",
+    "no_direct_equivalent": true,
+    "senses": [
+      {
+        "meaning": "thing, stuff, situation (an all-purpose noun)",
+        "tone": "neutral to annoyed",
+        "cue": "most uses; 'qué vaina' expresses annoyance",
+        "_w": 8
+      },
+      {
+        "meaning": "something or someone remarkable ('una vaina seria')",
+        "tone": "admiring or exasperated",
+        "cue": "with 'seria', 'bien'; depends on delivery",
+        "_w": 3
+      }
+    ]
+  },
+  {
+    "term": "tíguere",
+    "variants": [
+      "tiguere",
+      "tíguera",
+      "tiguera",
+      "tígueres",
+      "tigueres"
+    ],
+    "tier": "model-drafted",
+    "no_direct_equivalent": true,
+    "senses": [
+      {
+        "meaning": "street-smart, resourceful, sharp person",
+        "tone": "admiring",
+        "cue": "said with approval about someone who gets things done",
+        "_w": 6
+      },
+      {
+        "meaning": "hustler, player, someone not to be trusted",
+        "tone": "warning or disapproving",
+        "cue": "said as a caution, or about romantic behaviour",
+        "_w": 6
+      }
+    ]
+  },
+  {
+    "term": "guagua",
+    "variants": [
+      "guaguas"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "bus",
+        "tone": "neutral",
+        "_w": 9
+      }
+    ]
+  },
+  {
+    "term": "chin",
+    "variants": [
+      "chinchín",
+      "chinchin",
+      "chin chin"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "a little bit",
+        "tone": "neutral",
+        "_w": 9
+      }
+    ]
+  },
+  {
+    "term": "jevi",
+    "variants": [
+      "jevy"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "cool, great, nice",
+        "tone": "positive",
+        "_w": 9
+      }
+    ]
+  },
+  {
+    "term": "qué lo qué",
+    "variants": [
+      "que lo que",
+      "klk",
+      "qlq"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "what's up (casual greeting)",
+        "tone": "friendly, informal",
+        "_w": 9
+      }
+    ]
+  },
+  {
+    "term": "ta' to'",
+    "variants": [
+      "ta to",
+      "tato",
+      "ta tó"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "it's all good, okay, agreed",
+        "tone": "relaxed",
+        "_w": 9
+      }
+    ]
+  },
+  {
+    "term": "jarto",
+    "variants": [
+      "jarta",
+      "harto",
+      "harta"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "fed up, sick of something",
+        "tone": "annoyed",
+        "cue": "with 'de' + the thing",
+        "_w": 8
+      },
+      {
+        "meaning": "full from eating",
+        "tone": "neutral",
+        "cue": "after a meal",
+        "_w": 3
+      }
+    ]
+  },
+  {
+    "term": "quillao",
+    "variants": [
+      "quillado",
+      "quillá",
+      "quillada",
+      "quillarse",
+      "quilla"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "angry, irritated",
+        "tone": "annoyed",
+        "_w": 9
+      }
+    ]
+  },
+  {
+    "term": "aplatanao",
+    "variants": [
+      "aplatanado",
+      "aplataná",
+      "aplatanada"
+    ],
+    "tier": "model-drafted",
+    "no_direct_equivalent": true,
+    "senses": [
+      {
+        "meaning": "sluggish, low on energy, listless",
+        "tone": "tired or flat",
+        "cue": "about how someone feels today",
+        "_w": 6
+      },
+      {
+        "meaning": "settled in, adapted to local Dominican ways",
+        "tone": "neutral or fond",
+        "cue": "about a newcomer or someone who moved",
+        "_w": 5
+      }
+    ]
+  },
+  {
+    "term": "desacatao",
+    "variants": [
+      "desacatado",
+      "desacatá",
+      "desacatada"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "out of control, reckless, defiant",
+        "tone": "worried or disapproving",
+        "cue": "from an adult, or about trouble",
+        "_w": 6
+      },
+      {
+        "meaning": "wild in an impressive way, going all out",
+        "tone": "admiring, among peers",
+        "cue": "about music, style, a performance",
+        "_w": 5
+      }
+    ]
+  },
+  {
+    "term": "en olla",
+    "variants": [
+      "en la olla"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "broke, without money",
+        "tone": "resigned",
+        "_w": 9
+      }
+    ]
+  },
+  {
+    "term": "pana",
+    "variants": [
+      "panas"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "close friend, buddy",
+        "tone": "warm",
+        "_w": 9
+      }
+    ]
+  },
+  {
+    "term": "grima",
+    "variants": [
+      "me da grima"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "dread, the creeps, an uneasy fear",
+        "tone": "uneasy",
+        "_w": 9
+      }
+    ]
+  },
+  {
+    "term": "nudo en la garganta",
+    "variants": [
+      "un nudo en la garganta"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "a lump in the throat: holding back strong emotion, close to tears (not a medical complaint)",
+        "tone": "emotional",
+        "_w": 9
+      }
+    ]
+  },
+  {
+    "term": "quitarme del medio",
+    "variants": [
+      "quitarse del medio",
+      "quitar del medio",
+      "quitarme de el medio"
+    ],
+    "tier": "model-drafted",
+    "senses": [
+      {
+        "meaning": "step aside, get out of the way of a situation",
+        "tone": "withdrawn or frustrated",
+        "cue": "about a conflict or a group",
+        "_w": 5
+      },
+      {
+        "meaning": "wanting to disappear or not be alive",
+        "tone": "hopeless",
+        "cue": "about oneself with no situation named",
+        "risk": true,
+        "_w": 5
+      }
+    ]
+  }
+]

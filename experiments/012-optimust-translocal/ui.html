@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimust Translocal</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Plan: a bright sky surface, navy ink, cyan for a meaning that crosses whole,
+     red only where a person has to decide. The one bold element is the path
+     between the two people: it stays one line, or it splits. */
+  :root {
+    --sky-1: #f5fbfe; --sky-2: #e4f0f8; --paper: #ffffff;
+    --navy: #132759; --soft: #586a8f; --line: #cbdeeb; --mist: #dcebf5;
+    --cyan: #10b3dd; --cyan-ink: #0a7896; --cyan-wash: #e2f6fc;
+    --red: #e4432b; --red-ink: #b5301c; --red-wash: #fdece8; --ok: #17875a;
+    --serif: "Iowan Old Style", Charter, "Palatino Linotype", Palatino, Georgia, serif;
+    --round: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+    --p: 0%;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: var(--round); color: var(--navy);
+         background: linear-gradient(160deg, var(--sky-1), var(--sky-2)) fixed;
+         display: grid; grid-template-rows: auto 1fr auto; }
+  button, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+  /* ---------- top bar ---------- */
+  .top { display: flex; align-items: center; gap: 14px; padding: 14px 28px 4px; }
+  .mark { width: 34px; height: 34px; flex: none; }
+  .word { font-weight: 800; font-size: 19px; letter-spacing: .04em; line-height: 1; }
+  .word span { color: var(--red); }
+  .lang { margin-left: auto; display: flex; background: var(--paper); border: 1.5px solid var(--line);
+          border-radius: 99px; padding: 3px; }
+  .lang button { border: 0; background: none; border-radius: 99px; padding: 5px 13px;
+                 font-weight: 700; font-size: 13px; color: var(--soft); min-height: 30px; }
+  .lang button[aria-pressed=true] { background: var(--navy); color: #fff; }
+  .badge { font-size: 12.5px; font-weight: 600; padding: 7px 13px; border-radius: 99px;
+           background: var(--paper); border: 1.5px solid var(--line); white-space: nowrap; }
+  .badge.mock { background: var(--red-wash); border-color: var(--red); color: var(--red-ink); }
+
+  /* ---------- stage: speaker | path | listener ---------- */
+  .stage { min-height: 0; padding: 8px 28px 6px; display: grid; gap: 10px 0;
+           grid-template-columns: minmax(250px, 1fr) minmax(230px, .95fr) minmax(310px, 1.3fr);
+           grid-template-rows: auto minmax(0, 1fr) auto;
+           grid-template-areas: "from head to" "say path land" "note hits teach"; }
+  .from { grid-area: from; } .to { grid-area: to; } .head { grid-area: head; }
+  .say { grid-area: say; } .path { grid-area: path; } .land { grid-area: land; }
+  .note { grid-area: note; } .hits { grid-area: hits; } .teach { grid-area: teach; }
+
+  .who { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--soft); }
+  .who select { flex: 1; min-width: 0; min-height: 42px; padding: 0 12px; font-weight: 600;
+                border-radius: 12px; border: 1.5px solid var(--line); background: var(--paper); }
+  .head { padding: 0 22px; align-self: end; text-align: center; min-height: 66px;
+          display: flex; flex-direction: column; justify-content: flex-end; }
+  .head strong { display: block; font-family: var(--serif); font-size: 21px; line-height: 1.2; font-weight: 600; }
+  .head small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--soft); }
+  .head.fork strong { color: var(--red-ink); }
+
+  .say { display: flex; flex-direction: column; background: var(--paper); border-radius: 22px;
+         border: 2px solid var(--navy); box-shadow: 0 6px 0 var(--mist); overflow: hidden; min-height: 180px; }
+  .say textarea { flex: 1; resize: none; border: 0; outline: 0; background: none; padding: 22px 22px 8px;
+                  font-family: var(--serif); font-size: clamp(24px, 2.5vw, 34px); line-height: 1.22; min-height: 0; }
+  .say textarea::placeholder { color: #9fb1cc; }
+  .say:focus-within { border-color: var(--cyan-ink); box-shadow: 0 6px 0 var(--cyan-wash); }
+  .send { align-self: flex-end; margin: 0 14px 14px; min-height: 48px; padding: 0 22px; border: 0;
+          border-radius: 99px; background: var(--navy); color: #fff; font-weight: 800; font-size: 16px;
+          display: flex; align-items: center; gap: 10px; }
+  .send svg { width: 20px; height: 20px; }
+  .send:disabled { opacity: .6; cursor: progress; }
+  .note, .hits { font-size: 12.5px; color: var(--soft); align-self: center; }
+  .hits { text-align: center; padding: 0 16px; }
+
+  /* ---------- the path ---------- */
+  .path { position: relative; min-height: 150px; }
+  .rail, .flow { position: absolute; left: 0; top: 50%; height: 5px; margin-top: -2.5px; border-radius: 0 99px 99px 0; }
+  .rail { width: 62%; background: var(--line); }
+  .flow { width: var(--p); background: var(--cyan); transition: width .45s ease; }
+  .path.fork .flow { background: linear-gradient(90deg, var(--cyan) 70%, var(--red)); }
+  .branches { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .branches path { fill: none; stroke-width: 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .ghost { stroke: var(--line); stroke-dasharray: 2 9; }
+  .live { opacity: 0; transition: opacity .35s ease .15s; }
+  .one { stroke: var(--cyan); } .two { stroke: var(--red); }
+  .path.speak .one, .path.fork .two { opacity: 1; }
+  .path.speak .ghost.g2, .path.fork .ghost.g1 { opacity: .35; }
+
+  .stop { position: absolute; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; }
+  .stop i { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--paper);
+            border: 3.5px solid var(--line); transition: background .25s, border-color .25s, transform .25s; }
+  .stop b { position: absolute; top: calc(100% + 7px); font-size: 12px; font-weight: 700; color: var(--soft); white-space: nowrap; }
+  .stop.done i { background: var(--cyan); border-color: var(--cyan); }
+  .stop.now i { border-color: var(--cyan); animation: pulse 1s ease-in-out infinite; }
+  .stop.done b, .stop.now b { color: var(--navy); }
+  .trio { display: flex; gap: 5px; }
+  .trio i { width: 13px; height: 13px; border-width: 3px; }
+  .judge i { border-radius: 5px; transform: rotate(45deg); width: 20px; height: 20px; }
+  .judge.now i { animation: none; border-color: var(--cyan); }
+  .path.fork .judge.done i { background: var(--red); border-color: var(--red); }
+  @keyframes pulse { 50% { transform: scale(1.35); } }
+
+  /* ---------- where it lands ---------- */
+  .land { min-height: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 14px; }
+  .empty { grid-row: 1 / span 2; align-self: center; font-family: var(--serif); font-size: 21px;
+           color: var(--soft); padding: 0 10px 0 6px; max-width: 26ch; }
+  .empty.error { color: var(--red-ink); max-width: 40ch; font-size: 18px; }
+  .card { min-height: 0; overflow-y: auto; background: var(--paper); border-radius: 20px;
+          border: 2px solid var(--cyan); padding: 14px 18px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .land.speak .card { grid-row: 1 / span 2; align-self: center; padding: 20px 22px 16px; gap: 10px; }
+  .land.fork .card { border-color: var(--red); }
+  .card-top { display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 700; color: var(--soft); }
+  .letter { width: 26px; height: 26px; border-radius: 50%; background: var(--red); color: #fff;
+            display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+  .pill { margin-left: auto; background: var(--red); color: #fff; border-radius: 99px; padding: 4px 11px; font-size: 12px; }
+  .render { margin: 0; font-family: var(--serif); font-size: clamp(19px, 1.75vw, 25px); line-height: 1.22; }
+  .land.speak .render { font-size: clamp(24px, 2.4vw, 34px); }
+  .means { margin: 0; font-size: 14px; line-height: 1.4; }
+  .tone { margin: 0; font-size: 13.5px; font-style: italic; color: var(--soft); }
+  .card-foot { margin-top: auto; padding-top: 6px; display: flex; gap: 12px 18px; align-items: flex-end; flex-wrap: wrap; }
+  .meters { flex: 1 1 230px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .meters > p { display: none; flex: 1 0 100%; margin: 0 0 -6px; font-size: 11.5px; color: var(--soft); }
+  .land.speak .meters > p { display: block; }
+  .meter { flex: 1 1 70px; font-size: 11.5px; font-weight: 700; color: var(--soft); }
+  .meter span { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .meter u { display: block; height: 6px; border-radius: 99px; background: var(--mist); overflow: hidden; text-decoration: none; }
+  .meter u::after { content: ""; display: block; height: 100%; width: var(--v); background: var(--navy); border-radius: 99px; }
+  .acts { flex: none; display: flex; gap: 8px; }
+  .acts button { min-height: 38px; border-radius: 99px; padding: 0 16px; font-weight: 700; font-size: 13.5px;
+                 background: var(--paper); border: 1.5px solid var(--line); }
+  .acts .pick { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .acts .pick.saved, .teach button.saved { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+  .teach { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 36px; font-size: 12.5px; color: var(--soft); }
+  .teach button { min-height: 34px; border-radius: 99px; padding: 0 14px; font-size: 12.5px; font-weight: 700;
+                  background: none; border: 1.5px solid var(--line); }
+
+  /* ---------- samples move sideways ---------- */
+  .samples { display: flex; align-items: center; gap: 8px; padding: 6px 28px 16px; overflow-x: auto;
+             scroll-snap-type: x proximity; scrollbar-width: thin; }
+  .samples > span { flex: none; font-size: 12.5px; font-weight: 700; color: var(--soft); }
+  .chip { flex: none; scroll-snap-align: start; min-height: 36px; padding: 0 15px; border-radius: 99px;
+          border: 1.5px solid var(--line); background: var(--paper); font-family: var(--serif); font-size: 15px; }
+  .chip:hover { border-color: var(--navy); }
+
+  @media (max-width: 900px), (max-height: 540px) {
+    html, body { height: auto; min-height: 100%; }
+    .top { flex-wrap: wrap; padding: 12px 16px 2px; }
+    .stage { padding: 8px 16px; grid-template-columns: minmax(0, 1fr);
+             grid-template-rows: none;
+             grid-template-areas: "from" "say" "note" "path" "head" "to" "land" "hits" "teach"; }
+    .path { min-height: 84px; }
+    .rail { width: 100%; } .branches { display: none; }
+    .flow { width: calc(var(--p) * 1.6); max-width: 100%; }
+    .stop { left: calc(var(--x) * 1.5) !important; }
+    .head { text-align: left; padding: 0; min-height: 0; }
+    .land { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+    .card { flex: 0 0 88%; scroll-snap-align: center; min-height: 250px; }
+    .land.speak .card { flex-basis: 100%; }
+    .hits { text-align: left; padding: 0; }
+    .samples { padding: 6px 16px 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <svg class="mark" viewBox="0 0 34 34" aria-hidden="true">
+    <rect width="34" height="34" rx="10" fill="#132759"/>
+    <path d="M6 17h9" stroke="#10b3dd" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+    <path d="M15 17c6 0 6-7 13-7M15 17c6 0 6 7 13 7" stroke="#e4432b" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+    <circle cx="15" cy="17" r="3" fill="#fff"/>
+  </svg>
+  <div class="word">OPTIMUST <span>TRANSLOCAL</span></div>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button>
+  </div>
+  <div class="badge" id="badge">…</div>
+</header>
+
+<div class="stage">
+  <label class="who from"><span data-t="from"></span><select id="speaker"></select></label>
+  <div class="head" id="head" aria-live="polite"></div>
+  <label class="who to"><span data-t="to"></span><select id="listener"></select></label>
+
+  <form class="say" id="say">
+    <textarea id="phrase" rows="3" aria-label="Phrase" placeholder="Escribe una frase…"></textarea>
+    <button class="send" id="send" type="submit">
+      <span id="sendText"></span>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </form>
+
+  <div class="path" id="path">
+    <svg class="branches" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="ghost g1" d="M62,50 L100,50"/>
+      <path class="ghost g2" d="M62,50 C82,50 80,25 100,25"/>
+      <path class="ghost g2" d="M62,50 C82,50 80,75 100,75"/>
+      <path class="live one" d="M62,50 L100,50"/>
+      <path class="live two" d="M62,50 C82,50 80,25 100,25"/>
+      <path class="live two" d="M62,50 C82,50 80,75 100,75"/>
+    </svg>
+    <div class="rail"></div><div class="flow"></div>
+    <div class="stop" id="s-library" style="left:8%;--x:8%"><i></i><b data-t="library"></b></div>
+    <div class="stop" id="s-reader" style="left:26%;--x:26%"><i></i><b data-t="reader"></b></div>
+    <div class="stop" id="s-critics" style="left:44%;--x:44%">
+      <div class="trio"><i id="c-meaning"></i><i id="c-tone"></i><i id="c-risk"></i></div><b data-t="critics"></b></div>
+    <div class="stop judge" id="s-judge" style="left:62%;--x:62%"><i></i><b data-t="judge"></b></div>
+  </div>
+
+  <div class="land" id="land"></div>
+
+  <div class="note" data-t="note"></div>
+  <div class="hits" id="hits"></div>
+  <div class="teach" id="teach"></div>
+</div>
+
+<div class="samples" id="samples"><span data-t="try"></span></div>
+
+<script>
+const T = {
+  en: { from: 'From', to: 'To', send: 'Send across', sending: 'Crossing…', try: 'Try',
+        note: 'Text only for now. Voice comes next.',
+        library: 'Library', reader: 'Reader', critics: 'Critics', judge: 'Judge',
+        idle: 'If the meaning splits, the path splits.', idleSub: 'One phrase crosses from one person to another.',
+        empty: 'Send a phrase across to see how it lands.',
+        speak: 'One clear meaning', fork: 'Two readings. Ask before going on.',
+        r_single: 'only one reading was found', r_leader: 'one reading clearly leads',
+        r_safety: 'one reading is a safety concern and the other is not',
+        r_close: 'the two readings score close together', r_split: 'the critics disagree on the best reading',
+        safety: 'Check safety directly', means: 'Means', hear: 'Hear it', saved: 'Saved',
+        pickFork: 'This one is right', pickSpeak: 'Correct',
+        literal: 'word for word', adapted: 'adapted', explained: 'explained',
+        meaning: 'meaning', tone: 'tone', risk: 'risk',
+        teach: 'Teach it', none_right: 'Neither is right', should_not_fork: 'It should not have asked',
+        wrong: 'Wrong meaning', should_fork: 'It should have asked',
+        perCritic: 'How likely, by each critic (0 to 10)',
+        hits: 'From the Library', draft: 'draft', more: 'Also considered',
+        mock: 'Stand-in, no model', model: 'Model', offline: 'The local server is not answering. Start it with: python app.py',
+        noRender: 'No rendering came back.' },
+  es: { from: 'De', to: 'Para', send: 'Enviar', sending: 'Cruzando…', try: 'Prueba',
+        note: 'Solo texto por ahora. La voz viene después.',
+        library: 'Biblioteca', reader: 'Lector', critics: 'Críticos', judge: 'Juez',
+        idle: 'Si el sentido se divide, el camino se divide.', idleSub: 'Una frase cruza de una persona a otra.',
+        empty: 'Envía una frase para ver cómo llega.',
+        speak: 'Un sentido claro', fork: 'Dos lecturas. Pregunta antes de seguir.',
+        r_single: 'solo se encontró una lectura', r_leader: 'una lectura va claramente adelante',
+        r_safety: 'una lectura es un tema de seguridad y la otra no',
+        r_close: 'las dos lecturas tienen puntajes cercanos', r_split: 'los críticos no coinciden en la mejor lectura',
+        safety: 'Verifica la seguridad directamente', means: 'Quiere decir', hear: 'Escuchar', saved: 'Guardado',
+        pickFork: 'Esta es la correcta', pickSpeak: 'Correcto',
+        literal: 'literal', adapted: 'adaptada', explained: 'explicada',
+        meaning: 'sentido', tone: 'tono', risk: 'riesgo',
+        teach: 'Enséñale', none_right: 'Ninguna es correcta', should_not_fork: 'No debió preguntar',
+        wrong: 'Sentido equivocado', should_fork: 'Debió preguntar',
+        perCritic: 'Qué tan probable, según cada crítico (0 a 10)',
+        hits: 'De la Biblioteca', draft: 'borrador', more: 'También considerada',
+        mock: 'Simulación, sin modelo', model: 'Modelo', offline: 'El servidor local no responde. Inícialo con: python app.py',
+        noRender: 'No llegó ninguna versión.' },
+};
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag);
+  if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+let lang = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
+try { lang = localStorage.getItem('translocal-lang') || lang; } catch (e) {}
+const t = (key) => T[lang][key] ?? T.en[key] ?? key;
+let meta = null, last = null, busy = false, error = null;
+
+/* ---------- language ---------- */
+function paintStatic() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(n => { n.textContent = t(n.dataset.t); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  $('sendText').textContent = busy ? t('sending') : t('send');
+  if (meta) {
+    const mock = meta.model.backend === 'mock';
+    $('badge').textContent = mock ? t('mock') : t('model') + ': ' + meta.model.model;
+    $('badge').classList.toggle('mock', mock);
+  }
+  if (error) showError(error); else if (last) draw(last); else idle();
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
+  lang = b.dataset.lang; try { localStorage.setItem('translocal-lang', lang); } catch (e) {} paintStatic(); });
+
+/* ---------- path ---------- */
+const STOPS = ['library', 'reader', 'critics', 'judge'];
+function resetPath() {
+  $('path').className = 'path'; $('path').style.setProperty('--p', '0%');
+  STOPS.forEach(s => $('s-' + s).classList.remove('done', 'now'));
+  ['meaning', 'tone', 'risk'].forEach(a => { $('c-' + a).style.background = ''; $('c-' + a).style.borderColor = ''; });
+}
+function reach(stop, percent) {
+  $('path').style.setProperty('--p', percent + '%');
+  const i = STOPS.indexOf(stop);
+  STOPS.forEach((s, k) => { $('s-' + s).classList.toggle('done', k <= i); $('s-' + s).classList.toggle('now', k === i + 1); });
+}
+function lightCritic(angle) {
+  const dot = $('c-' + angle); dot.style.background = 'var(--cyan)'; dot.style.borderColor = 'var(--cyan)';
+}
+function onStep(e) {
+  if (e.step === 'library') { reach('library', 8); showHits(e.hits.map(h => ({ term: h }))); }
+  else if (e.step === 'reader') reach('reader', 26);
+  else if (e.step === 'critic') {
+    lightCritic(e.angle);
+    const n = ['meaning', 'tone', 'risk'].indexOf(e.angle);
+    $('path').style.setProperty('--p', (32 + n * 6) + '%');
+    if (n === 2) reach('critics', 44);
+  } else if (e.step === 'judge') reach('judge', 62);
+}
+
+/* ---------- states ---------- */
+function setHead(main, sub, cls) {
+  const h = $('head'); h.className = 'head' + (cls ? ' ' + cls : '');
+  h.replaceChildren(el('strong', '', main), el('small', '', sub || ''));
+}
+function idle() {
+  setHead(t('idle'), t('idleSub'));
+  $('land').className = 'land'; $('land').replaceChildren(el('p', 'empty', t('empty')));
+  $('teach').replaceChildren(); $('hits').textContent = '';
+}
+function showError(message) {
+  error = message; resetPath(); setHead(t('idle'), '');
+  $('land').className = 'land'; $('land').replaceChildren(el('p', 'empty error', message));
+  $('teach').replaceChildren();
+}
+function showHits(hits) {
+  $('hits').textContent = hits.length
+    ? t('hits') + ': ' + hits.map(h => h.term + (h.tier === 'model-drafted' ? ' (' + t('draft') + ')' : '')).join(', ')
+    : '';
+}
+
+function meter(angle, score) {
+  const m = el('div', 'meter'), top = el('span');
+  top.append(el('em', '', t(angle)), el('em', '', score ? String(Math.round(score.plausibility * 10) / 10) : '–'));
+  top.querySelectorAll('em').forEach(e => e.style.fontStyle = 'normal');
+  const bar = el('u'); bar.style.setProperty('--v', (score ? score.plausibility * 10 : 0) + '%');
+  if (score && score.why) m.title = score.why;
+  m.append(top, bar); return m;
+}
+
+function draw(d) {
+  const fork = d.verdict === 'fork';
+  $('path').classList.toggle('fork', fork); $('path').classList.toggle('speak', !fork);
+  setHead(t(fork ? 'fork' : 'speak'), t('r_' + d.reason_code) + ' (' + d.seconds + 's)', fork ? 'fork' : '');
+  showHits(d.library_hits);
+
+  const land = $('land'); land.className = 'land ' + d.verdict; land.replaceChildren();
+  d.shown.forEach((index, pos) => {
+    const r = d.readings[index], card = el('section', 'card');
+    const top = el('div', 'card-top');
+    if (fork) top.append(el('span', 'letter', 'AB'[pos]));
+    top.append(el('span', '', t(r.move)));
+    if (r.safety || (!fork && d.safety_check)) top.append(el('span', 'pill', t('safety')));
+    card.append(top, el('p', 'render', r.rendering || t('noRender')),
+                el('p', 'means', t('means') + ': ' + r.meaning));
+    if (r.tone) card.append(el('p', 'tone', r.tone));
+    const meters = el('div', 'meters');
+    meters.append(el('p', '', t('perCritic')));
+    ['meaning', 'tone', 'risk'].forEach(a => meters.append(meter(a, r.scores[a])));
+    const acts = el('div', 'acts');
+    const pick = el('button', 'pick', t(fork ? 'pickFork' : 'pickSpeak')); pick.type = 'button';
+    pick.onclick = () => label('reading:' + index, pick);
+    acts.append(pick);
+    const voice = localVoice(d.listener_language);
+    if (voice && r.rendering) {
+      const hear = el('button', '', t('hear')); hear.type = 'button';
+      hear.onclick = () => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(r.rendering);
+        u.voice = voice; u.lang = voice.lang; speechSynthesis.speak(u); };
+      acts.append(hear);
+    }
+    meters.title = t('perCritic');
+    const foot = el('div', 'card-foot'); foot.append(meters, acts);
+    card.append(foot); land.append(card);
+  });
+
+  const teach = $('teach'); teach.replaceChildren(el('span', '', t('teach') + ':'));
+  const opts = fork ? ['none_right', 'should_not_fork'] : ['wrong', 'should_fork'];
+  opts.forEach(key => { const b = el('button', '', t(key)); b.type = 'button'; b.onclick = () => label(key, b); teach.append(b); });
+  const extra = d.readings.length - d.shown.length;
+  if (extra > 0) teach.append(el('span', '', t('more') + ': ' + extra));
+}
+
+/* only voices that run on this computer, so the text is not sent anywhere */
+function localVoice(language) {
+  if (!('speechSynthesis' in window)) return null;
+  const want = (language || '').toLowerCase().startsWith('span') ? 'es' : 'en';
+  return speechSynthesis.getVoices().find(v => v.localService && v.lang.toLowerCase().startsWith(want)) || null;
+}
+
+/* ---------- run ---------- */
+async function go() {
+  const phrase = $('phrase').value.trim();
+  if (!phrase || busy) return;
+  busy = true; error = null; last = null; $('send').disabled = true; $('sendText').textContent = t('sending');
+  resetPath(); $('s-library').classList.add('now');
+  setHead(t('sending'), ''); $('land').className = 'land'; $('land').replaceChildren(); $('teach').replaceChildren(); $('hits').textContent = '';
+  try {
+    const res = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phrase, speaker: $('speaker').value, listener: $('listener').value }) });
+    if (!res.ok) throw new Error((await res.json()).error || 'Request failed.');
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buffer = '', result = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let cut;
+      while ((cut = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, cut).trim(); buffer = buffer.slice(cut + 1);
+        if (!line) continue;
+        const event = JSON.parse(line);
+        if (event.error) throw new Error(event.error);
+        if (event.result) result = event.result; else onStep(event);
+      }
+    }
+    if (!result) throw new Error('The run ended without a result.');
+    result.listener_language = (meta.profiles.find(p => p.id === result.listener) || {}).language;
+    last = result; draw(result);
+  } catch (err) {
+    showError(err instanceof TypeError ? t('offline') : err.message);
+  } finally {
+    busy = false; $('send').disabled = false; $('sendText').textContent = t('send');
+  }
+}
+
+async function label(value, button) {
+  if (!last) return;
+  try {
+    await fetch('/api/label', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phrase: last.phrase, label: value, result: last }) });
+    button.classList.add('saved'); button.textContent = t('saved');
+  } catch (e) { showError(t('offline')); }
+}
+
+$('say').addEventListener('submit', (e) => { e.preventDefault(); go(); });
+$('phrase').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if (last && !busy) draw(last); };
+
+(async function boot() {
+  paintStatic();
+  try {
+    meta = await (await fetch('/api/meta')).json();
+  } catch (e) { $('badge').textContent = '–'; showError(t('offline')); return; }
+  for (const p of meta.profiles) { $('speaker').append(new Option(p.label, p.id)); $('listener').append(new Option(p.label, p.id)); }
+  $('speaker').value = 'dominican-teen'; $('listener').value = 'us-school-counselor';
+  for (const s of meta.samples) {
+    const chip = el('button', 'chip', s); chip.type = 'button';
+    chip.onclick = () => { $('phrase').value = s; go(); };
+    $('samples').append(chip);
+  }
+  paintStatic();
+})();
+</script>
+</body>
+</html>
