@@ -82,6 +82,62 @@ without it on a 400. If `gemma4:e4b` is not the tag on his machine, pass
 5. **Voice.** Gemma 4 E4B takes audio directly (30 second mono clips). Text
    only today.
 
+## Two larger jobs Luis asked for (2026-12-08, late)
+
+He wants the Library to start from "every word and every sense that exists on
+the internet", and he wants simulated cultural personas. Build both, with the
+tiers kept honest.
+
+### A. The base map (open data, unreviewed)
+
+Download, do not scrape page by page:
+
+- Kaikki / Wiktextract: machine-readable Wiktionary, JSONL, with senses and
+  dialect tags. https://kaikki.org/dictionary/rawdata.html
+- PanLex: translation links across thousands of language varieties.
+  https://panlex.org
+- Open Multilingual Wordnet, if a sense-grouping layer is wanted.
+
+Ask Luis before each download and tell him the file name, source and size
+(the full Kaikki file is several GB). Check each licence and record it.
+
+Load into SQLite: `word, language, region_tags, sense, source, tier`.
+Every row gets `tier = "base"`. Start with Spanish and English, and pull out
+everything tagged Dominican Republic or Caribbean first.
+
+"Every word that exists" has no finish line. Unwritten words and new slang
+are not in any source. Report coverage by language and region so the thin
+places are visible.
+
+### B. Simulated cultural sync (personas)
+
+His idea: agent personas that simulate a life (birth year, place, family
+speech, school, media by era) and report which senses they would know.
+
+Build it as a predictor to be tested, never as a source of truth:
+
+1. Persona spec: birth year, town, where raised, family origin, media diet
+   by period. No real people.
+2. For each Dominican-tagged word in the base map, each persona says which
+   senses it knows, uses, or would misread. Store with `tier = "simulated"`.
+3. Real speakers check a sample (the DR interviews, family, teen reviewers).
+4. Report the hit rate by persona type. That number is the finding. Where
+   simulation is accurate it can triage; where it is not, it is dropped.
+
+Known risk, from published work: models prompted with an identity tend to
+answer like an outsider imitating the group, and flatten it into
+stereotypes (Wang, Morgenstern and Dickerson 2025, Nature Machine
+Intelligence; arXiv 2402.01908). So `simulated` rows never feed a live
+translation and are never promoted without a speaker.
+
+### Three tiers, one rule
+
+    base       open data, unreviewed
+    simulated  persona predictions, unreviewed
+    library    confirmed or added by a speaker
+
+Only `library` rows may change what the tool says to a person.
+
 ## Rules that hold here
 
 - It is the **Life Language Library**. Never "Glossary", never "LLG".
