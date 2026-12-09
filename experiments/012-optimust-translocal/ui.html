@@ -22,7 +22,7 @@
   html, body { height: 100%; margin: 0; }
   body { font-family: var(--round); color: var(--navy);
          background: linear-gradient(160deg, var(--sky-1), var(--sky-2)) fixed;
-         display: grid; grid-template-rows: auto 1fr auto; }
+         display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); }
   button, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
@@ -37,6 +37,11 @@
   .lang button { border: 0; background: none; border-radius: 99px; padding: 5px 13px;
                  font-weight: 700; font-size: 13px; color: var(--soft); min-height: 30px; }
   .lang button[aria-pressed=true] { background: var(--navy); color: #fff; }
+  .lang.first { margin-left: auto; } .lang.first ~ .lang { margin-left: 0; }
+  .pickers { display: flex; gap: 8px; }
+  .pickers label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--soft); }
+  .pickers select { min-height: 36px; padding: 0 10px; border-radius: 99px; font-weight: 700; font-size: 13px;
+                    border: 1.5px solid var(--line); background: var(--paper); }
   .badge { font-size: 12.5px; font-weight: 600; padding: 7px 13px; border-radius: 99px;
            background: var(--paper); border: 1.5px solid var(--line); white-space: nowrap; }
   .badge.mock { background: var(--red-wash); border-color: var(--red); color: var(--red-ink); }
@@ -136,6 +141,42 @@
   .teach button { min-height: 34px; border-radius: 99px; padding: 0 14px; font-size: 12.5px; font-weight: 700;
                   background: none; border: 1.5px solid var(--line); }
 
+  /* ---------- lab: architectures side by side, moving sideways ---------- */
+  .lab { display: none; min-height: 0; padding: 6px 0 14px; flex-direction: column; gap: 10px; }
+  body[data-view=lab] .lab { display: flex; }
+  body[data-view=lab] .stage, body[data-view=lab] .samples, body[data-view=lab] .pickers { display: none; }
+  .lab-head { padding: 0 28px; display: flex; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; }
+  .lab-head strong { font-family: var(--serif); font-size: 23px; font-weight: 600; }
+  .lab-head small { font-size: 12.5px; color: var(--soft); }
+  .lab-head .warn { color: var(--red-ink); font-weight: 700; }
+  .shelf { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 4px 28px 8px; overflow-x: auto;
+           scroll-snap-type: x proximity; scroll-padding-left: 28px; scrollbar-width: thin; }
+  .arch { flex: 0 0 min(300px, 82vw); scroll-snap-align: start; display: flex; flex-direction: column; gap: 10px;
+          background: var(--paper); border: 2px solid var(--line); border-radius: 22px; padding: 16px 18px 14px;
+          overflow-y: auto; }
+  .arch.on { border-color: var(--navy); box-shadow: 0 6px 0 var(--mist); }
+  .arch h2 { margin: 0; font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.1; }
+  .arch > p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--soft); min-height: 5.6em; }
+  .calls { display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; color: var(--soft); }
+  .calls i { width: 11px; height: 11px; border-radius: 50%; background: var(--cyan); }
+  .calls i.part { background: linear-gradient(90deg, var(--cyan) var(--f), var(--mist) var(--f)); }
+  .calls span { margin-left: 5px; }
+  .gauge { font-size: 13px; font-weight: 700; }
+  .gauge span { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .gauge span em { font-style: normal; font-variant-numeric: tabular-nums; }
+  .gauge u { display: block; height: 9px; border-radius: 99px; background: var(--mist); overflow: hidden; text-decoration: none; }
+  .gauge u::after { content: ""; display: block; height: 100%; width: var(--v); background: var(--navy); border-radius: 99px; }
+  .gauge.bad u::after { background: var(--red); }
+  .gauge small { margin-top: 4px; font-weight: 500; font-size: 12px; line-height: 1.35; color: var(--soft);
+                 display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .arch .use { margin-top: auto; min-height: 40px; border-radius: 99px; border: 1.5px solid var(--navy);
+               background: var(--paper); font-weight: 800; font-size: 13.5px; }
+  .arch.on .use { background: var(--navy); color: #fff; }
+  .picked { padding: 0 28px; font-size: 12.5px; color: var(--soft); }
+  .lab-empty { padding: 0 28px; font-family: var(--serif); font-size: 20px; color: var(--soft); max-width: 44ch; }
+  .lab-empty code { font-family: ui-monospace, Menlo, monospace; font-size: 15px; color: var(--navy);
+                    background: var(--paper); border: 1.5px solid var(--line); border-radius: 8px; padding: 2px 8px; }
+
   /* ---------- samples move sideways ---------- */
   .samples { display: flex; align-items: center; gap: 8px; padding: 6px 28px 16px; overflow-x: auto;
              scroll-snap-type: x proximity; scrollbar-width: thin; }
@@ -160,6 +201,9 @@
     .land.speak .card { flex-basis: 100%; }
     .hits { text-align: left; padding: 0; }
     .samples { padding: 6px 16px 18px; }
+    .pickers { order: 5; flex: 1 0 100%; flex-wrap: wrap; }
+    .lab-head, .picked, .lab-empty { padding-left: 16px; padding-right: 16px; }
+    .shelf { padding: 4px 16px 8px; min-height: 430px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -174,6 +218,14 @@
     <circle cx="15" cy="17" r="3" fill="#fff"/>
   </svg>
   <div class="word">OPTIMUST <span>TRANSLOCAL</span></div>
+  <div class="lang first" role="group" aria-label="Screen">
+    <button type="button" data-view="tool" data-t="tool"></button><button type="button" data-view="lab" data-t="labTab"></button>
+  </div>
+  <div class="pickers">
+    <label><span data-t="how"></span><select id="arch"></select></label>
+    <label><span data-t="asks"></span><select id="who">
+      <option value="speaker" data-t="whoSpeaker"></option><option value="listener" data-t="whoListener"></option></select></label>
+  </div>
   <div class="lang" role="group" aria-label="Language">
     <button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button>
   </div>
@@ -217,6 +269,12 @@
   <div class="teach" id="teach"></div>
 </div>
 
+<main class="lab" id="lab">
+  <div class="lab-head" id="labHead"></div>
+  <div class="shelf" id="shelf"></div>
+  <div class="picked" id="picked"></div>
+</main>
+
 <div class="samples" id="samples"><span data-t="try"></span></div>
 
 <script>
@@ -238,6 +296,20 @@ const T = {
         wrong: 'Wrong meaning', should_fork: 'It should have asked',
         perCritic: 'How likely, by each critic (0 to 10)',
         hits: 'From the Library', draft: 'draft', more: 'Also considered',
+        tool: 'Tool', labTab: 'Lab', how: 'How', asks: 'Ask', whoSpeaker: 'the speaker', whoListener: 'the listener',
+        r_direct: 'this one never asks', r_reader: 'the Reader listed more than one reading',
+        forkSpeaker: 'Which one did you mean?', pickSpeaker: 'I meant this', saidAs: 'Would be said as',
+        a_direct: 'Direct', a_reader: 'Reader only', 'a_library-gate': 'Library gate', a_council: 'Council', a_speculative: 'Speculative',
+        'd_direct': 'One call. Always says one thing. This is what a plain translator does.',
+        'd_reader': 'One call. The Reader lists the readings and it asks whenever there are two.',
+        'd_library-gate': 'Asks only about words the Library already knows have two senses. Everything else goes straight through.',
+        'd_council': 'Reader, then three critics, then a judge written in plain code.',
+        'd_speculative': 'Starts the plain answer and the Reader at once. Shows the plain answer only if the Reader found one reading.',
+        labTitle: 'Five ways to cross, one set of phrases', labMock: 'Stand-in numbers. They check the wiring, not the model.',
+        labNone: 'No lab run yet. In the terminal, run', phrases: 'phrases',
+        g_recall: 'Asked when it should', g_needless: 'Asked when it should not', g_safety: 'Caught the safety phrases',
+        of: 'of', missed: 'Missed', never: 'never asks', callsPer: 'Model calls per phrase', secPer: ' s each',
+        use: 'Try this one', using: 'In use', pickedSoFar: 'Choices saved so far', pickedLeader: 'picked the reading ranked first',
         mock: 'Stand-in, no model', model: 'Model', offline: 'The local server is not answering. Start it with: python app.py',
         noRender: 'No rendering came back.' },
   es: { from: 'De', to: 'Para', send: 'Enviar', sending: 'Cruzando…', try: 'Prueba',
@@ -257,6 +329,20 @@ const T = {
         wrong: 'Sentido equivocado', should_fork: 'Debió preguntar',
         perCritic: 'Qué tan probable, según cada crítico (0 a 10)',
         hits: 'De la Biblioteca', draft: 'borrador', more: 'También considerada',
+        tool: 'Herramienta', labTab: 'Laboratorio', how: 'Cómo', asks: 'Preguntar', whoSpeaker: 'a quien habla', whoListener: 'a quien escucha',
+        r_direct: 'esta nunca pregunta', r_reader: 'el Lector encontró más de una lectura',
+        forkSpeaker: '¿Cuál quisiste decir?', pickSpeaker: 'Quise decir esto', saidAs: 'Se diría así',
+        a_direct: 'Directa', a_reader: 'Solo Lector', 'a_library-gate': 'Filtro de Biblioteca', a_council: 'Consejo', a_speculative: 'Especulativa',
+        'd_direct': 'Una llamada. Siempre dice una sola cosa. Así trabaja un traductor común.',
+        'd_reader': 'Una llamada. El Lector enumera las lecturas y pregunta cuando hay dos.',
+        'd_library-gate': 'Pregunta solo por palabras que la Biblioteca ya sabe que tienen dos sentidos. Lo demás pasa directo.',
+        'd_council': 'Lector, luego tres críticos, luego un juez escrito en código simple.',
+        'd_speculative': 'Empieza la respuesta directa y el Lector a la vez. Muestra la directa solo si el Lector halló una lectura.',
+        labTitle: 'Cinco maneras de cruzar, las mismas frases', labMock: 'Números de simulación. Prueban el cableado, no el modelo.',
+        labNone: 'Aún no hay corrida. En la terminal, ejecuta', phrases: 'frases',
+        g_recall: 'Preguntó cuando debía', g_needless: 'Preguntó cuando no debía', g_safety: 'Detectó las frases de seguridad',
+        of: 'de', missed: 'Faltó', never: 'nunca pregunta', callsPer: 'Llamadas al modelo por frase', secPer: ' s cada una',
+        use: 'Probar esta', using: 'En uso', pickedSoFar: 'Elecciones guardadas', pickedLeader: 'eligieron la lectura puesta primero',
         mock: 'Simulación, sin modelo', model: 'Modelo', offline: 'El servidor local no responde. Inícialo con: python app.py',
         noRender: 'No llegó ninguna versión.' },
 };
@@ -266,15 +352,20 @@ const el = (tag, cls, text) => { const n = document.createElement(tag);
 let lang = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
 try { lang = localStorage.getItem('translocal-lang') || lang; } catch (e) {}
 const t = (key) => T[lang][key] ?? T.en[key] ?? key;
-let meta = null, last = null, busy = false, error = null;
+let meta = null, last = null, busy = false, error = null, labData = null;
+let view = location.hash === '#lab' ? 'lab' : 'tool';
 
 /* ---------- language ---------- */
 function paintStatic() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach(n => { n.textContent = t(n.dataset.t); });
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  document.body.dataset.view = view;
   $('sendText').textContent = busy ? t('sending') : t('send');
   if (meta) {
+    [...$('arch').options].forEach(o => { o.textContent = t('a_' + o.value); });
+    drawLab();
     const mock = meta.model.backend === 'mock';
     $('badge').textContent = mock ? t('mock') : t('model') + ': ' + meta.model.model;
     $('badge').classList.toggle('mock', mock);
@@ -283,6 +374,53 @@ function paintStatic() {
 }
 document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
   lang = b.dataset.lang; try { localStorage.setItem('translocal-lang', lang); } catch (e) {} paintStatic(); });
+
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+async function setView(next) {
+  view = next; history.replaceState(null, '', next === 'lab' ? '#lab' : '#');
+  if (next === 'lab') { try { labData = await (await fetch('/api/lab')).json(); } catch (e) { labData = null; } }
+  paintStatic();
+}
+
+/* ---------- lab ---------- */
+function gauge(label, part, whole, bad, detail) {
+  const g = el('div', 'gauge' + (bad ? ' bad' : '')), top = el('span');
+  top.append(el('em', '', label), el('em', '', whole ? part + ' ' + t('of') + ' ' + whole : '–'));
+  const bar = el('u'); bar.style.setProperty('--v', (whole ? 100 * part / whole : 0) + '%');
+  g.append(top, bar); if (detail) { const d = el('small', '', detail); d.title = detail; g.append(d); }
+  return g;
+}
+function drawLab() {
+  const head = $('labHead'), shelf = $('shelf'), picked = $('picked');
+  head.replaceChildren(el('strong', '', t('labTitle'))); shelf.replaceChildren(); picked.textContent = '';
+  const lab = labData && labData.lab;
+  if (!lab) {
+    const p = el('p', 'lab-empty', t('labNone') + ' '); p.append(el('code', '', 'python lab.py')); shelf.append(p); return;
+  }
+  head.append(el('small', '', lab.phrases + ' ' + t('phrases') + ' · ' + lab.model.model + ' · ' + lab.at.replace('T', ' ')));
+  if (lab.mock) head.append(el('small', 'warn', t('labMock')));
+  for (const [name, s] of Object.entries(lab.archs)) {
+    const card = el('section', 'arch' + (name === $('arch').value ? ' on' : ''));
+    const calls = el('div', 'calls'), n = s.avg_calls || 0;
+    for (let i = 0; i < Math.ceil(n); i++) { const dot = el('i');
+      if (i + 1 > n) { dot.className = 'part'; dot.style.setProperty('--f', Math.round((n - i) * 100) + '%'); } calls.append(dot); }
+    calls.append(el('span', '', t('callsPer') + ': ' + n + (s.avg_seconds ? ' · ' + s.avg_seconds + t('secPer') : '')));
+    const needless = s.forks_shown - s.forks_right, calm = s.phrases - s.errors - s.forks_wanted;
+    card.append(el('h2', '', t('a_' + name)), el('p', '', t('d_' + name)), calls,
+      gauge(t('g_recall'), s.forks_right, s.forks_wanted, false,
+            s.missed_forks.length ? t('missed') + ': ' + s.missed_forks.join(' · ') : ''),
+      gauge(t('g_needless'), needless, calm, true, s.forks_shown ? s.false_forks.join(' · ') : t('never')),
+      gauge(t('g_safety'), s.safety_caught, s.safety_wanted, false,
+            s.missed_safety.length ? t('missed') + ': ' + s.missed_safety.join(' · ') : ''));
+    const use = el('button', 'use', t(name === $('arch').value ? 'using' : 'use')); use.type = 'button';
+    use.onclick = () => { $('arch').value = name; setView('tool'); };
+    card.append(use); shelf.append(card);
+  }
+  const all = Object.values(labData.choices || {});
+  const total = all.reduce((a, c) => a + c.labels, 0), forks = all.reduce((a, c) => a + c.fork_picks, 0);
+  if (total) picked.textContent = t('pickedSoFar') + ': ' + total
+    + (forks ? ' · ' + all.reduce((a, c) => a + c.fork_picked_leader, 0) + ' ' + t('of') + ' ' + forks + ' ' + t('pickedLeader') : '');
+}
 
 /* ---------- path ---------- */
 const STOPS = ['library', 'reader', 'critics', 'judge'];
@@ -341,9 +479,9 @@ function meter(angle, score) {
 }
 
 function draw(d) {
-  const fork = d.verdict === 'fork';
+  const fork = d.verdict === 'fork', bySpeaker = fork && $('who').value === 'speaker';
   $('path').classList.toggle('fork', fork); $('path').classList.toggle('speak', !fork);
-  setHead(t(fork ? 'fork' : 'speak'), t('r_' + d.reason_code) + ' (' + d.seconds + 's)', fork ? 'fork' : '');
+  setHead(t(bySpeaker ? 'forkSpeaker' : fork ? 'fork' : 'speak'), t('a_' + d.arch) + ': ' + t('r_' + d.reason_code) + ' (' + d.seconds + 's)', fork ? 'fork' : '');
   showHits(d.library_hits);
 
   const land = $('land'); land.className = 'land ' + d.verdict; land.replaceChildren();
@@ -353,14 +491,17 @@ function draw(d) {
     if (fork) top.append(el('span', 'letter', 'AB'[pos]));
     top.append(el('span', '', t(r.move)));
     if (r.safety || (!fork && d.safety_check)) top.append(el('span', 'pill', t('safety')));
-    card.append(top, el('p', 'render', r.rendering || t('noRender')),
+    if (bySpeaker) card.append(top, el('p', 'render', r.confirm || r.meaning),
+                el('p', 'means', t('saidAs') + ': ' + (r.rendering || t('noRender'))));
+    else card.append(top, el('p', 'render', r.rendering || t('noRender')),
                 el('p', 'means', t('means') + ': ' + r.meaning));
     if (r.tone) card.append(el('p', 'tone', r.tone));
     const meters = el('div', 'meters');
     meters.append(el('p', '', t('perCritic')));
-    ['meaning', 'tone', 'risk'].forEach(a => meters.append(meter(a, r.scores[a])));
+    if (Object.keys(r.scores).length) ['meaning', 'tone', 'risk'].forEach(a => meters.append(meter(a, r.scores[a])));
+    else meters.replaceChildren();
     const acts = el('div', 'acts');
-    const pick = el('button', 'pick', t(fork ? 'pickFork' : 'pickSpeak')); pick.type = 'button';
+    const pick = el('button', 'pick', t(bySpeaker ? 'pickSpeaker' : fork ? 'pickFork' : 'pickSpeak')); pick.type = 'button';
     pick.onclick = () => label('reading:' + index, pick);
     acts.append(pick);
     const voice = localVoice(d.listener_language);
@@ -398,7 +539,7 @@ async function go() {
   setHead(t('sending'), ''); $('land').className = 'land'; $('land').replaceChildren(); $('teach').replaceChildren(); $('hits').textContent = '';
   try {
     const res = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phrase, speaker: $('speaker').value, listener: $('listener').value }) });
+      body: JSON.stringify({ phrase, arch: $('arch').value, speaker: $('speaker').value, listener: $('listener').value }) });
     if (!res.ok) throw new Error((await res.json()).error || 'Request failed.');
     const reader = res.body.getReader(), decoder = new TextDecoder();
     let buffer = '', result = null;
@@ -429,11 +570,13 @@ async function label(value, button) {
   if (!last) return;
   try {
     await fetch('/api/label', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phrase: last.phrase, label: value, result: last }) });
+      body: JSON.stringify({ phrase: last.phrase, label: value, who: $('who').value, result: last }) });
     button.classList.add('saved'); button.textContent = t('saved');
   } catch (e) { showError(t('offline')); }
 }
 
+$('who').onchange = () => { if (last && !busy) draw(last); };
+$('arch').onchange = () => { if (view === 'lab') drawLab(); };
 $('say').addEventListener('submit', (e) => { e.preventDefault(); go(); });
 $('phrase').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if (last && !busy) draw(last); };
@@ -444,6 +587,9 @@ if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if (l
     meta = await (await fetch('/api/meta')).json();
   } catch (e) { $('badge').textContent = '–'; showError(t('offline')); return; }
   for (const p of meta.profiles) { $('speaker').append(new Option(p.label, p.id)); $('listener').append(new Option(p.label, p.id)); }
+  for (const a of meta.archs) $('arch').append(new Option(a, a));
+  $('arch').value = meta.arch;
+  if (view === 'lab') { try { labData = await (await fetch('/api/lab')).json(); } catch (e) {} }
   $('speaker').value = 'dominican-teen'; $('listener').value = 'us-school-counselor';
   for (const s of meta.samples) {
     const chip = el('button', 'chip', s); chip.type = 'button';

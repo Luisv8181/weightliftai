@@ -33,6 +33,8 @@ def score(rows: list[dict]) -> dict:
 
     return {
         "phrases": len(rows), "errors": len(rows) - len(done),
+        "forks_shown": len(forked), "forks_wanted": len(wanted), "forks_right": len(right),
+        "safety_wanted": len(need_safety), "safety_caught": len(caught),
         "fork_precision": ratio(right, forked),   # of the forks shown, how many were wanted
         "fork_recall": ratio(right, wanted),      # of the forks wanted, how many were shown
         "false_forks": [r["phrase"] for r in forked if not r["should_fork"]],

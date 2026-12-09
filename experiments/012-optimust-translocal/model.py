@@ -129,6 +129,8 @@ class MockBackend:
         data = json.loads(user[user.index("{"):])
         if role.startswith("ROLE: READER"):
             return self._read(data)
+        if role.startswith("ROLE: TRANSLATOR"):
+            return self._translate(data)
         if role.startswith("ROLE: CRITIC"):
             return self._criticise(role, data)
         raise ModelError("mock backend got an unknown role: " + role)
@@ -145,6 +147,7 @@ class MockBackend:
                     "tone": sense.get("tone", "neutral"),
                     "move": "explained" if entry.get("no_direct_equivalent") else "adapted",
                     "rendering": f"[mock] {phrase} -> {sense['meaning']}",
+                    "confirm": f"[mock] {sense['meaning']}",
                     "risk": bool(sense.get("risk")),
                     "_weight": sense.get("_w", 5),
                 })
@@ -157,6 +160,18 @@ class MockBackend:
                 "rendering": f"[mock] {phrase}", "risk": False, "_weight": 9,
             })
         return {"readings": readings}
+
+    def _translate(self, data: dict) -> dict:
+        """One answer, no doubt: the heaviest Library sense, or the phrase as it is."""
+        senses = [(s.get("_w", 5), s, e) for e in data.get("library", []) for s in e.get("senses", [])]
+        if not senses:
+            return {"rendering": f"[mock] {data['phrase']}", "meaning": "plain statement",
+                    "tone": "neutral", "move": "literal", "risk": False}
+        _, sense, entry = max(senses, key=lambda item: item[0])
+        return {"rendering": f"[mock] {data['phrase']} -> {sense['meaning']}",
+                "meaning": sense["meaning"], "tone": sense.get("tone", "neutral"),
+                "move": "explained" if entry.get("no_direct_equivalent") else "adapted",
+                "risk": bool(sense.get("risk"))}
 
     def _criticise(self, role: str, data: dict) -> dict:
         scores = []

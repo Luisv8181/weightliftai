@@ -1,4 +1,4 @@
-# Optimust Translocal v0: the fork tool
+# Optimust Translocal: the fork tool and the lab
 
 Type one phrase. The tool either gives one clear rendering, or says
 "this could mean A or B" and leaves the choice to a person.
@@ -68,6 +68,49 @@ The Judge forks when any of these is true:
 A runner-up scoring under `floor` (4.0) is ignored. A risky reading the risk
 critic scores under `risk_floor` (3.0) is not raised.
 
+## The lab
+
+Translocal is also a bench for comparing ways to build the same tool. It is a
+local, experimental cousin of Optimust Connect: one Gemma model on this
+computer, no cloud provider, and nothing here is wired into Connect.
+
+Five architectures answer the same question for the same phrases: say one
+thing, or stop and ask.
+
+| Name | What it does | Model calls |
+|---|---|---|
+| `direct` | Always says one thing. The baseline: a plain translator. | 1 |
+| `reader` | The Reader lists readings; it asks whenever there are two. | 1 |
+| `library-gate` | Asks only about words the Library knows have two senses. Closest to how Connect forks today. | 1 or 4 |
+| `council` | Reader, three critics, a judge in plain code. | 4 |
+| `speculative` | Starts the plain answer and the Reader together. Shows the plain answer only if the Reader found one reading; otherwise the critics run at the same time. The guess is never shown when readings split. | 2 or 5 |
+
+    python lab.py --mock           # check the wiring
+    python lab.py                  # the real run, on Gemma
+    python lab.py --arch council,direct --limit 10
+    python lab.py choices          # what people picked on the page
+
+Each run prints a table and saves `runs/lab-<time>.json`. The **Lab** screen
+on the page shows the newest run as cards that move sideways, and any card can
+be switched into the tool with "Try this one".
+
+**Who gets asked.** The page can put the fork to the speaker ("Which one did
+you mean?", in the speaker's own language) or to the listener. Connect asks
+the speaker; the first version of this tool asked the listener. Both are here
+so they can be compared.
+
+**Choices are kept.** Every pick is appended to `labels.jsonl` with the
+architecture, who answered, and what was shown. `python lab.py choices` counts
+them, including how often a person picked the reading the machine had ranked
+first. Nothing learns from these yet. That is the next experiment, and it
+needs a shuffled-label control and a no-label control before any claim.
+
+**Read the numbers honestly.** The stand-in model only knows Library words, so
+on `--mock` every architecture misses phrases like "Mi papá me va a matar".
+Whether Gemma catches them is the question the real run answers. With Ollama,
+the speculative gain depends on parallel requests being allowed
+(`OLLAMA_NUM_PARALLEL=4`); without it, calls queue and it is slower, not faster.
+
 ## Measure it
 
     python evaluate.py --note "baseline"
@@ -103,7 +146,8 @@ Unit tests for the code-only parts:
     app.py        local page (streams progress) and terminal mode
     pipeline.py   lookup, reader, critics, judge
     model.py      Ollama backend and the mock stand-in
-    evaluate.py   scoring
+    lab.py        five architectures, the scoreboard, the choice counts
+    evaluate.py   scoring for one architecture, with threshold flags
     ui.html       the page
     library.json  16 starter Library entries
     profiles.json 3 context profiles

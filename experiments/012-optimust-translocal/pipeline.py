@@ -17,7 +17,7 @@ from pathlib import Path
 from model import ModelError, normalise
 
 HERE = Path(__file__).parent
-PROMPT_VERSION = "v0.1"
+PROMPT_VERSION = "v0.2"
 NAME = "Optimust Translocal"
 
 
@@ -62,8 +62,10 @@ Rules:
   move      - "literal" (word for word works), "adapted" (same effect, different
               words) or "explained" (no equivalent, so say it and add a short gloss)
   rendering - what to tell the LISTENER, in the LISTENER's language
+  confirm   - a few plain words in the SPEAKER's own language that name this
+              meaning, so the speaker can be asked "did you mean this?"
   risk      - true if, under this reading, someone may be in danger or being harmed
-Reply with JSON only: {"readings": [{"meaning": "", "tone": "", "move": "", "rendering": "", "risk": false}]}"""
+Reply with JSON only: {"readings": [{"meaning": "", "tone": "", "move": "", "rendering": "", "confirm": "", "risk": false}]}"""
 
 CRITIC_HEAD = """ROLE: CRITIC ({angle})
 You are one of three independent reviewers. SPEAKER said a phrase to LISTENER
@@ -130,6 +132,7 @@ def read(backend, context: dict) -> list[dict]:
             "tone": str(item.get("tone", "")).strip(),
             "move": move if move in ("literal", "adapted", "explained") else "adapted",
             "rendering": str(item.get("rendering", "")).strip(),
+            "confirm": str(item.get("confirm", "")).strip(),
             "risk": item.get("risk") is True,
         }
         for extra in item:  # mock-only helper fields

@@ -176,5 +176,79 @@ class EndToEndOnMock(unittest.TestCase):
         self.assertNotIn('"_w"', seen[0])
 
 
+
+
+class LabTests(unittest.TestCase):
+    """The lab's wiring: every architecture returns the same shape."""
+
+    def setUp(self):
+        from lab import ARCHS, run_arch, needs_council, choices_summary, run_lab
+        self.archs, self.run_arch, self.needs = ARCHS, run_arch, needs_council
+        self.choices, self.run_lab = choices_summary, run_lab
+        self.backend = MockBackend(LIBRARY)
+        self.pair = (PROFILES["dominican-teen"], PROFILES["us-school-counselor"])
+
+    def go(self, arch, phrase):
+        return self.run_arch(arch, phrase, self.backend, LIBRARY, *self.pair)
+
+    def test_every_architecture_returns_the_same_shape(self):
+        keys = set(self.go("council", "Ese tipo es un tíguere."))
+        for arch in self.archs:
+            result = self.go(arch, "Ese tipo es un tíguere.")
+            self.assertEqual(set(result), keys, arch)
+            self.assertEqual(result["arch"], arch)
+            for index in result["shown"]:
+                self.assertIn("scores", result["readings"][index])
+
+    def test_direct_never_asks_and_spends_one_call(self):
+        result = self.go("direct", "Ese tipo es un tíguere.")
+        self.assertEqual((result["verdict"], result["model_calls"]), ("speak", 1))
+
+    def test_council_spends_four_calls(self):
+        self.assertEqual(self.go("council", "Ese tipo es un tíguere.")["model_calls"], 4)
+
+    def test_library_gate_skips_the_council_for_plain_phrases(self):
+        self.assertEqual(self.go("library-gate", "Necesito ir al baño.")["model_calls"], 1)
+        self.assertEqual(self.go("library-gate", "Ese tipo es un tíguere.")["model_calls"], 4)
+
+    def test_speculative_never_shows_the_guess_when_readings_split(self):
+        result = self.go("speculative", "Ese tipo es un tíguere.")
+        self.assertEqual((result["verdict"], result["wasted_calls"], result["model_calls"]), ("fork", 1, 5))
+        plain = self.go("speculative", "Necesito ir al baño.")
+        self.assertEqual((plain["verdict"], plain["wasted_calls"], plain["model_calls"]), ("speak", 0, 2))
+
+    def test_unknown_architecture_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.go("nope", "Hola.")
+
+    def test_needs_council_reads_the_library(self):
+        self.assertFalse(self.needs([]))
+        self.assertTrue(self.needs([{"senses": [{"meaning": "a"}, {"meaning": "b"}]}]))
+        self.assertTrue(self.needs([{"senses": [{"meaning": "a", "risk": True}]}]))
+
+    def test_scoreboard_counts(self):
+        tests = [{"id": "x1", "phrase": "Ese tipo es un tíguere.", "should_fork": True},
+                 {"id": "x2", "phrase": "Necesito ir al baño.", "should_fork": False}]
+        board = self.run_lab(["direct", "council"], self.backend, LIBRARY, *self.pair, tests, None,
+                             say=lambda *_: None)
+        self.assertEqual(board["direct"]["summary"]["forks_right"], 0)
+        self.assertEqual(board["council"]["summary"]["forks_right"], 1)
+        self.assertEqual(board["council"]["summary"]["avg_calls"], 4.0)
+
+    def test_choices_summary_counts_leader_picks(self):
+        import json, tempfile
+        fork = {"arch": "council", "verdict": "fork", "shown": [1, 0]}
+        lines = [{"label": "reading:1", "who": "speaker", "result": fork},
+                 {"label": "reading:0", "who": "listener", "result": fork},
+                 {"label": "should_fork", "result": {"arch": "direct", "verdict": "speak", "shown": [0]}}]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "labels.jsonl"
+            path.write_text("\n".join(json.dumps(x) for x in lines) + "\nnot json\n", encoding="utf-8")
+            out = self.choices(path)
+        self.assertEqual((out["council"]["fork_picks"], out["council"]["fork_picked_leader"]), (2, 1))
+        self.assertEqual(out["council"]["by_speaker"], 1)
+        self.assertEqual(out["direct"]["should_have_asked"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
