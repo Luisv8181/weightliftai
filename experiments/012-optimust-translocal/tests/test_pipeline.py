@@ -311,5 +311,42 @@ class LiveArchitectureTests(unittest.TestCase):
         self.assertEqual(self.cues("Me encanta matemáticas."), [])
 
 
+class TranslatorTests(unittest.TestCase):
+    """A translator-only model (TranslateGemma) fills the one-answer step only."""
+
+    def setUp(self):
+        from lab import run_arch
+        from model import MockTranslator, TRANSLATEGEMMA_PROMPT, lang_code, make_translator
+        self.run_arch, self.tg = run_arch, MockTranslator()
+        self.prompt, self.code, self.make = TRANSLATEGEMMA_PROMPT, lang_code, make_translator
+        self.backend = MockBackend(LIBRARY)
+        self.pair = (PROFILES["dominican-teen"], PROFILES["us-school-counselor"])
+
+    def go(self, arch, phrase, **kw):
+        return self.run_arch(arch, phrase, self.backend, LIBRARY, *self.pair, translator=self.tg, **kw)
+
+    def test_direct_uses_the_translator_and_counts_the_call(self):
+        result = self.go("direct", "Necesito ir al baño.")
+        self.assertTrue(result["readings"][0]["rendering"].startswith("[mock-tg]"))
+        self.assertEqual(result["model_calls"], 1)
+
+    def test_council_ignores_the_translator(self):
+        result = self.go("council", "Ese tipo es un tíguere.")
+        self.assertFalse(any(r["rendering"].startswith("[mock-tg]") for r in result["readings"]))
+
+    def test_trigger_takes_its_second_opinion_from_the_translator(self):
+        result = self.go("trigger", "Ese tipo es un tíguere.")
+        self.assertIn("two runs disagree", result["decision_record"])
+
+    def test_prompt_follows_the_published_template(self):
+        text = self.prompt.format(src="Spanish", src_code=self.code("Spanish"), tgt="English",
+                                  tgt_code=self.code("English"), text="Hola.")
+        self.assertTrue(text.startswith("You are a professional Spanish (es) to English (en) translator."))
+        self.assertTrue(text.endswith("into English:\n\n\nHola."))
+
+    def test_no_translator_by_default(self):
+        self.assertIsNone(self.make(None))
+
+
 if __name__ == "__main__":
     unittest.main()

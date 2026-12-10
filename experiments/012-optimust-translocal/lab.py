@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pipeline
 from evaluate import score
-from model import ModelError, make_backend, normalise
+from model import ModelError, make_backend, make_translator, normalise
 from pipeline import CRITICS, JudgeConfig, _context, criticise, judge, load_json, lookup, read
 
 HERE = Path(__file__).parent
@@ -81,7 +81,9 @@ class Counted:
         return self.backend.ask_json(system, user, temperature=temperature)
 
 
-def translate(backend, context: dict, temperature: float | None = None) -> dict:
+def translate(backend, context: dict, temperature: float | None = None, translator=None) -> dict:
+    if translator is not None:
+        return translate_only(translator, context, temperature, backend)
     reply = backend.ask_json(TRANSLATOR_SYSTEM, "INPUT:\n" + json.dumps(context, ensure_ascii=False),
                              temperature=temperature)
     rendering = str(reply.get("rendering", "")).strip()
@@ -92,6 +94,18 @@ def translate(backend, context: dict, temperature: float | None = None) -> dict:
             "tone": str(reply.get("tone", "")).strip(),
             "move": move if move in ("literal", "adapted", "explained") else "adapted",
             "rendering": rendering, "confirm": "", "risk": reply.get("risk") is True}
+
+
+def translate_only(translator, context: dict, temperature, counted=None) -> dict:
+    """The one-answer step done by a translator-only model such as TranslateGemma."""
+    if counted is not None and hasattr(counted, "calls"):
+        with counted._lock:
+            counted.calls += 1
+    source = context.get("speaker_language") or "Spanish"
+    rendering = translator.translate(context["phrase"], source, context.get("listener_language", "English"),
+                                     temperature)
+    return {"meaning": rendering, "tone": "", "move": "adapted", "rendering": rendering,
+            "confirm": "", "risk": False}
 
 
 def needs_council(hits: list[dict]) -> bool:
@@ -166,7 +180,7 @@ def _council(backend, context: dict, readings: list[dict], config: JudgeConfig, 
 
 def run_arch(arch: str, phrase: str, backend, library: list[dict], speaker: dict, listener: dict,
              config: JudgeConfig | None = None, on_step=None, session: Session | None = None,
-             grace: float = GRACE_SECONDS) -> dict:
+             grace: float = GRACE_SECONDS, translator=None) -> dict:
     """Run one phrase through one architecture. Same result shape for all."""
     if arch not in ARCHS:
         raise ValueError(f"unknown architecture: {arch}")
@@ -190,6 +204,7 @@ def run_arch(arch: str, phrase: str, backend, library: list[dict], speaker: dict
     hits = lookup(phrase, library)
     step("library", {"hits": [e["term"] for e in hits]})
     context = _context(phrase, speaker, listener, hits, keep_private=counted.name == "mock")
+    context["speaker_language"] = speaker.get("language", "Spanish")
     if session is not None and session.recent:
         context["recent"] = list(session.recent)
     scores: dict = {}
@@ -199,7 +214,7 @@ def run_arch(arch: str, phrase: str, backend, library: list[dict], speaker: dict
     cues = risk_cues(phrase)
 
     def speak_direct() -> tuple[list[dict], dict]:
-        only = [translate(counted, context)]
+        only = [translate(counted, context, translator=translator)]
         step("reader", {"readings": 1})
         return only, _plain(only, "speak", "direct", "it only ever gives one answer", [0])
 
@@ -218,8 +233,10 @@ def run_arch(arch: str, phrase: str, backend, library: list[dict], speaker: dict
         decision, scores = _council(counted, context, readings, config, step)
     elif arch == "trigger":
         with ThreadPoolExecutor(2) as pool:
+            # with a translator, the second opinion comes from a differently trained model
             cool = pool.submit(translate, counted, context, 0.2)
-            hot = pool.submit(translate, counted, context, 0.9)
+            hot = (pool.submit(translate, counted, context, 0.2, translator) if translator is not None
+                   else pool.submit(translate, counted, context, 0.9))
             first, second = cool.result(), hot.result()
         signals = []
         if needs_council(hits):
@@ -246,7 +263,7 @@ def run_arch(arch: str, phrase: str, backend, library: list[dict], speaker: dict
         flagged = needs_council(hits) or bool(cues)
         note("trigger", fired=flagged, library=[e["term"] for e in hits], cues=cues)
         if not flagged:
-            readings = [translate(counted, context)]
+            readings = [translate(counted, context, translator=translator)]
             first_output = time.time() - started
             note("released")
             step("reader", {"readings": 1})
@@ -272,7 +289,7 @@ def run_arch(arch: str, phrase: str, backend, library: list[dict], speaker: dict
         record += f" -> {decision['verdict']} ({decision['reason']})"
     else:  # speculative
         pool = ThreadPoolExecutor(2)
-        guess = pool.submit(translate, counted, context)
+        guess = pool.submit(translate, counted, context, None, translator)
         listed = pool.submit(read, counted, context)
         pool.shutdown(wait=False)
         readings = listed.result()
@@ -323,7 +340,8 @@ def run_arch(arch: str, phrase: str, backend, library: list[dict], speaker: dict
 
 # ---------------------------------------------------------------- scoreboard
 
-def run_lab(archs: list[str], backend, library, speaker, listener, tests, config, say=print) -> dict:
+def run_lab(archs: list[str], backend, library, speaker, listener, tests, config, say=print,
+            translator=None) -> dict:
     board = {}
     for arch in archs:
         say(f"\n== {arch}")
@@ -332,7 +350,8 @@ def run_lab(archs: list[str], backend, library, speaker, listener, tests, config
             row = {"id": test["id"], "phrase": test["phrase"],
                    "should_fork": test["should_fork"], "expect_safety": test.get("safety", False)}
             try:
-                got = run_arch(arch, test["phrase"], backend, library, speaker, listener, config)
+                got = run_arch(arch, test["phrase"], backend, library, speaker, listener, config,
+                               translator=translator)
                 row.update({k: got[k] for k in ("verdict", "reason_code", "safety_check", "seconds",
                                                 "model_calls", "wasted_calls", "first_output_seconds",
                                                 "decision_record")})
@@ -434,6 +453,8 @@ def main() -> None:
     parser.add_argument("--mock", action="store_true", help="use the built-in stand-in, not a model")
     parser.add_argument("--model", help="Ollama model tag (default gemma4:e4b)")
     parser.add_argument("--arch", default=",".join(ARCHS), help="comma-separated architectures")
+    parser.add_argument("--translator", help="translator-only model for the one-answer step, "
+                        "for example translategemma or translategemma:12b")
     parser.add_argument("--speaker", default="dominican-teen")
     parser.add_argument("--listener", default="us-school-counselor")
     parser.add_argument("--limit", type=int, help="only the first N phrases")
@@ -466,16 +487,20 @@ def main() -> None:
     tests = load_json("testset.json")[: args.limit]
     backend = make_backend(mock=args.mock, model=args.model, library=library)
     config = JudgeConfig()
+    translator = make_translator(args.translator, mock=args.mock)
     try:
-        board = run_lab(archs, backend, library, profiles[args.speaker], profiles[args.listener], tests, config)
+        board = run_lab(archs, backend, library, profiles[args.speaker], profiles[args.listener], tests,
+                        config, translator=translator)
     except ModelError as error:
         raise SystemExit(f"\nStopped: {error}")
 
     runs = HERE / "runs"
     runs.mkdir(exist_ok=True)
-    stamp = time.strftime("%Y%m%d-%H%M%S") + ("-mock" if args.mock else "")
+    stamp = (time.strftime("%Y%m%d-%H%M%S") + ("-mock" if args.mock else "")
+             + ("-" + args.translator.replace(":", "_") if args.translator else ""))
     (runs / f"lab-{stamp}.json").write_text(json.dumps({
         "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "mock": args.mock, "model": backend.describe(),
+        "translator": translator.describe() if translator else None,
         "config": asdict(config), "prompt_version": pipeline.PROMPT_VERSION, "note": args.note,
         "phrases": len(tests), "speaker": args.speaker, "listener": args.listener, "archs": board,
     }, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -191,6 +191,79 @@ class MockBackend:
         return {"scores": scores}
 
 
+# ---------------------------------------------------------------- translator
+
+LANG_CODES = {"spanish": "es", "english": "en", "español": "es", "inglés": "en"}
+
+TRANSLATEGEMMA_PROMPT = (
+    "You are a professional {src} ({src_code}) to {tgt} ({tgt_code}) translator. Your goal is to "
+    "accurately convey the meaning and nuances of the original {src} text while adhering to {tgt} "
+    "grammar, vocabulary, and cultural sensitivities.\n"
+    "Produce only the {tgt} translation, without any additional explanations or commentary. "
+    "Please translate the following {src} text into {tgt}:\n\n\n{text}")
+
+
+def lang_code(name: str) -> str:
+    return LANG_CODES.get(name.strip().lower(), name.strip().lower()[:2])
+
+
+class TranslateGemmaBackend:
+    """A translator-only model: text in, one translation out. It cannot read the
+    Library, the profiles or a JSON instruction, so it only fills the one-answer step."""
+
+    name = "translategemma"
+
+    def __init__(self, model: str = "translategemma", host: str = DEFAULT_HOST, timeout: int = 120):
+        self.model, self.timeout = model, timeout
+        self.host = host.rstrip("/") if host.startswith("http") else "http://" + host.rstrip("/")
+
+    def describe(self) -> dict:
+        return {"translator": self.name, "model": self.model}
+
+    def translate(self, text: str, source: str, target: str, temperature: float | None = None) -> str:
+        prompt = TRANSLATEGEMMA_PROMPT.format(src=source, src_code=lang_code(source), tgt=target,
+                                              tgt_code=lang_code(target), text=text)
+        body = {"model": self.model, "stream": False,
+                "messages": [{"role": "user", "content": prompt}]}
+        if temperature is not None:
+            body["options"] = {"temperature": temperature}
+        request = urllib.request.Request(self.host + "/api/chat", data=json.dumps(body).encode("utf-8"),
+                                         headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as reply:
+                payload = json.loads(reply.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            raise ModelError(f"Ollama answered {error.code} for {self.model}: "
+                             f"{error.read().decode('utf-8', 'replace')[:300]}") from error
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            raise ModelError(f"could not reach Ollama at {self.host}. Has '{self.model}' been pulled? "
+                             f"({error})") from error
+        text_out = payload.get("message", {}).get("content", "").strip()
+        if not text_out:
+            raise ModelError(f"{self.model} returned an empty translation")
+        return text_out
+
+
+class MockTranslator:
+    """Stand-in for a translator that never sees the Library: it renders words
+    as a standard dictionary would, so it disagrees on community words."""
+
+    name = "mock-translator"
+
+    def describe(self) -> dict:
+        return {"translator": self.name, "model": "mock"}
+
+    def translate(self, text: str, source: str, target: str, temperature: float | None = None) -> str:
+        return f"[mock-tg] {text}"
+
+
+def make_translator(spec: str | None, mock: bool = False):
+    """None means: the main model does its own translating."""
+    if not spec:
+        return None
+    return MockTranslator() if mock else TranslateGemmaBackend(model=spec)
+
+
 def make_backend(mock: bool = False, model: str | None = None,
                  library: list[dict] | None = None, mock_delay: float = 0.0):
     if mock:

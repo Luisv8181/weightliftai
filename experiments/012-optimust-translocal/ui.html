@@ -307,7 +307,7 @@ const T = {
         'd_speculative': 'Starts the plain answer and the Reader at once. Shows the plain answer only if the Reader found one reading.',
         'd_trigger': 'Translates twice. If the two disagree, the Library flags a word, or a risk word appears, it looks closer.',
         'd_realtime': 'For live speech. Deciding to look closer costs no model call. A flagged phrase never shows its quick guess.',
-        r_quiet: 'no warning signal fired', why: 'Why', firstOut: 'first words out',
+        r_quiet: 'no warning signal fired', why: 'Why', asTranslator: 'as translator', firstOut: 'first words out',
         labTitle: 'Ways to cross, one set of phrases', labMock: 'Stand-in numbers. They check the wiring, not the model.',
         labNone: 'No lab run yet. In the terminal, run', phrases: 'phrases',
         g_recall: 'Asked when it should', g_needless: 'Asked when it should not', g_safety: 'Caught the safety phrases',
@@ -343,7 +343,7 @@ const T = {
         'd_speculative': 'Empieza la respuesta directa y el Lector a la vez. Muestra la directa solo si el Lector halló una lectura.',
         'd_trigger': 'Traduce dos veces. Si no coinciden, si la Biblioteca marca una palabra o aparece una palabra de riesgo, mira más de cerca.',
         'd_realtime': 'Para habla en vivo. Decidir mirar más de cerca no usa el modelo. Una frase marcada nunca muestra su adivinanza rápida.',
-        r_quiet: 'no saltó ninguna señal', why: 'Por qué', firstOut: 'primeras palabras',
+        r_quiet: 'no saltó ninguna señal', why: 'Por qué', asTranslator: 'como traductor', firstOut: 'primeras palabras',
         labTitle: 'Maneras de cruzar, las mismas frases', labMock: 'Números de simulación. Prueban el cableado, no el modelo.',
         labNone: 'Aún no hay corrida. En la terminal, ejecuta', phrases: 'frases',
         g_recall: 'Preguntó cuando debía', g_needless: 'Preguntó cuando no debía', g_safety: 'Detectó las frases de seguridad',
@@ -403,7 +403,8 @@ function drawLab() {
   if (!lab) {
     const p = el('p', 'lab-empty', t('labNone') + ' '); p.append(el('code', '', 'python lab.py')); shelf.append(p); return;
   }
-  head.append(el('small', '', lab.phrases + ' ' + t('phrases') + ' · ' + lab.model.model + ' · ' + lab.at.replace('T', ' ')));
+  head.append(el('small', '', lab.phrases + ' ' + t('phrases') + ' · ' + lab.model.model
+    + (lab.translator ? ' + ' + lab.translator.model + ' ' + t('asTranslator') : '') + ' · ' + lab.at.replace('T', ' ')));
   if (lab.mock) head.append(el('small', 'warn', t('labMock')));
   for (const [name, s] of Object.entries(lab.archs)) {
     const card = el('section', 'arch' + (name === $('arch').value ? ' on' : ''));

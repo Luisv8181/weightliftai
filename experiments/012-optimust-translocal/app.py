@@ -19,6 +19,7 @@ from pathlib import Path
 
 from model import ModelError, make_backend
 from lab import ARCHS, choices_summary, latest_lab, run_arch
+from model import make_translator
 from pipeline import NAME, JudgeConfig, load_json
 
 HERE = Path(__file__).parent
@@ -46,6 +47,7 @@ class Handler(BaseHTTPRequestHandler):
             reply(self, 200, {
                 "name": NAME,
                 "model": STATE["backend"].describe(),
+                "translator": STATE["translator"].describe() if STATE["translator"] else None,
                 "profiles": [{"id": p["id"], "label": p["label"], "language": p.get("language", "")}
                              for p in STATE["profiles"].values()],
                 "samples": [t["phrase"] for t in STATE["tests"]],
@@ -71,7 +73,7 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             result = run_arch(arch, phrase, STATE["backend"], STATE["library"], speaker, listener,
-                              STATE["config"],
+                              STATE["config"], translator=STATE["translator"],
                          on_step=lambda name, detail=None: send({"step": name, **(detail or {})}))
             send({"result": result})
         except ModelError as error:
@@ -128,6 +130,8 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--say", help="run one phrase in the terminal and exit")
     parser.add_argument("--arch", default="council", choices=list(ARCHS))
+    parser.add_argument("--translator", help="translator-only model for the one-answer step, "
+                        "for example translategemma")
     args = parser.parse_args()
 
     library = load_json("library.json")
@@ -140,13 +144,14 @@ def main() -> None:
         backend=make_backend(mock=args.mock, model=args.model, library=library,
                              mock_delay=0.0 if args.say else 0.45),
         config=JudgeConfig(), arch=args.arch,
+        translator=make_translator(args.translator, mock=args.mock),
     )
 
     if args.say:
         profiles = STATE["profiles"]
         try:
             show(run_arch(args.arch, args.say, STATE["backend"], library, profiles["dominican-teen"],
-                          profiles["us-school-counselor"], STATE["config"]))
+                          profiles["us-school-counselor"], STATE["config"], translator=STATE["translator"]))
         except ModelError as error:
             raise SystemExit(f"Stopped: {error}")
         return
@@ -154,6 +159,8 @@ def main() -> None:
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     print(f"{NAME} is running: http://localhost:{args.port}")
     print(f"Model: {STATE['backend'].describe()}")
+    if STATE["translator"]:
+        print(f"Translator: {STATE['translator'].describe()}")
     print("Press Ctrl+C to stop.")
     try:
         server.serve_forever()

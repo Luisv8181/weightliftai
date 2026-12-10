@@ -31,7 +31,7 @@ Works, on the stand-in model only:
   put to the speaker or the listener.
 - Choices: every pick on the page is appended to `labels.jsonl` with the
   architecture and who answered. `python lab.py choices` counts them.
-- 41 unit tests pass: `python -m unittest discover -s tests`.
+- 46 unit tests pass: `python -m unittest discover -s tests`.
 
 Never done:
 
@@ -141,6 +141,13 @@ translation and are never promoted without a speaker.
 Only `library` rows may change what the tool says to a person.
 
 ### Questions the first real run should answer
+
+- TranslateGemma (added 2026-12-10, `--translator translategemma`): run the
+  lab with and without it. Three questions: is `direct` better on plain
+  phrases; does it smooth over more community words (it never sees the
+  Library); is Gemma 4 versus TranslateGemma disagreement a better `trigger`
+  signal than Gemma 4 with itself. Check its prompt format still matches
+  the Ollama page before the run.
 
 - Does `trigger`'s "two runs disagree" signal catch phrases the Library cannot
   see? Gemma at 0.2 versus 0.9 may disagree on almost everything, or on

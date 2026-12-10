@@ -118,6 +118,19 @@ designs release a quick translation and fix it later. Here a phrase that a
 signal flagged never shows its quick guess; the screen says it is checking.
 The risk-word list in `lab.py` is a model draft and needs a speaker's review.
 
+**TranslateGemma as the translator.** Google's translation-only models
+(`ollama pull translategemma`, or `translategemma:12b`) can do the
+one-answer step in every architecture that has one. They cannot read the
+Library, the profiles or a JSON instruction, so the Reader and critics stay
+on Gemma 4. In `trigger`, the second opinion then comes from TranslateGemma
+instead of Gemma 4 run hotter.
+
+    python lab.py --translator translategemma --note "TG as translator"
+    python app.py --translator translategemma
+
+The prompt follows the template on the Ollama model page. Run the lab once
+without and once with `--translator` and compare the two saved runs.
+
 **Read the numbers honestly.** The stand-in model only knows Library words, so
 on `--mock` every architecture misses phrases like "Mi papá me va a matar".
 Whether Gemma catches them is the question the real run answers. With Ollama,
