@@ -335,7 +335,17 @@ class TranslatorTests(unittest.TestCase):
         self.assertFalse(any(r["rendering"].startswith("[mock-tg]") for r in result["readings"]))
 
     def test_trigger_takes_its_second_opinion_from_the_translator(self):
-        result = self.go("trigger", "Ese tipo es un tíguere.")
+        class Opposite:
+            name, asked = "opposite", []
+            def describe(self):
+                return {"translator": "opposite"}
+            def translate(self, text, source, target, temperature=None):
+                self.asked.append(text)
+                return "something else entirely"
+        other = Opposite()
+        result = self.run_arch("trigger", "Necesito ir al baño.", self.backend, LIBRARY, *self.pair,
+                               translator=other)
+        self.assertEqual(other.asked, ["Necesito ir al baño."])
         self.assertIn("two runs disagree", result["decision_record"])
 
     def test_prompt_follows_the_published_template(self):
