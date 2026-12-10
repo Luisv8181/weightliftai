@@ -299,13 +299,16 @@ const T = {
         tool: 'Tool', labTab: 'Lab', how: 'How', asks: 'Ask', whoSpeaker: 'the speaker', whoListener: 'the listener',
         r_direct: 'this one never asks', r_reader: 'the Reader listed more than one reading',
         forkSpeaker: 'Which one did you mean?', pickSpeaker: 'I meant this', saidAs: 'Would be said as',
-        a_direct: 'Direct', a_reader: 'Reader only', 'a_library-gate': 'Library gate', a_council: 'Council', a_speculative: 'Speculative',
+        a_direct: 'Direct', a_reader: 'Reader only', 'a_library-gate': 'Library gate', a_council: 'Council', a_speculative: 'Speculative', a_trigger: 'Trigger', a_realtime: 'Real time',
         'd_direct': 'One call. Always says one thing. This is what a plain translator does.',
         'd_reader': 'One call. The Reader lists the readings and it asks whenever there are two.',
         'd_library-gate': 'Asks only about words the Library already knows have two senses. Everything else goes straight through.',
         'd_council': 'Reader, then three critics, then a judge written in plain code.',
         'd_speculative': 'Starts the plain answer and the Reader at once. Shows the plain answer only if the Reader found one reading.',
-        labTitle: 'Five ways to cross, one set of phrases', labMock: 'Stand-in numbers. They check the wiring, not the model.',
+        'd_trigger': 'Translates twice. If the two disagree, the Library flags a word, or a risk word appears, it looks closer.',
+        'd_realtime': 'For live speech. Deciding to look closer costs no model call. A flagged phrase never shows its quick guess.',
+        r_quiet: 'no warning signal fired', why: 'Why', firstOut: 'first words out',
+        labTitle: 'Ways to cross, one set of phrases', labMock: 'Stand-in numbers. They check the wiring, not the model.',
         labNone: 'No lab run yet. In the terminal, run', phrases: 'phrases',
         g_recall: 'Asked when it should', g_needless: 'Asked when it should not', g_safety: 'Caught the safety phrases',
         of: 'of', missed: 'Missed', never: 'never asks', callsPer: 'Model calls per phrase', secPer: ' s each',
@@ -332,13 +335,16 @@ const T = {
         tool: 'Herramienta', labTab: 'Laboratorio', how: 'Cómo', asks: 'Preguntar', whoSpeaker: 'a quien habla', whoListener: 'a quien escucha',
         r_direct: 'esta nunca pregunta', r_reader: 'el Lector encontró más de una lectura',
         forkSpeaker: '¿Cuál quisiste decir?', pickSpeaker: 'Quise decir esto', saidAs: 'Se diría así',
-        a_direct: 'Directa', a_reader: 'Solo Lector', 'a_library-gate': 'Filtro de Biblioteca', a_council: 'Consejo', a_speculative: 'Especulativa',
+        a_direct: 'Directa', a_reader: 'Solo Lector', 'a_library-gate': 'Filtro de Biblioteca', a_council: 'Consejo', a_speculative: 'Especulativa', a_trigger: 'Disparador', a_realtime: 'Tiempo real',
         'd_direct': 'Una llamada. Siempre dice una sola cosa. Así trabaja un traductor común.',
         'd_reader': 'Una llamada. El Lector enumera las lecturas y pregunta cuando hay dos.',
         'd_library-gate': 'Pregunta solo por palabras que la Biblioteca ya sabe que tienen dos sentidos. Lo demás pasa directo.',
         'd_council': 'Lector, luego tres críticos, luego un juez escrito en código simple.',
         'd_speculative': 'Empieza la respuesta directa y el Lector a la vez. Muestra la directa solo si el Lector halló una lectura.',
-        labTitle: 'Cinco maneras de cruzar, las mismas frases', labMock: 'Números de simulación. Prueban el cableado, no el modelo.',
+        'd_trigger': 'Traduce dos veces. Si no coinciden, si la Biblioteca marca una palabra o aparece una palabra de riesgo, mira más de cerca.',
+        'd_realtime': 'Para habla en vivo. Decidir mirar más de cerca no usa el modelo. Una frase marcada nunca muestra su adivinanza rápida.',
+        r_quiet: 'no saltó ninguna señal', why: 'Por qué', firstOut: 'primeras palabras',
+        labTitle: 'Maneras de cruzar, las mismas frases', labMock: 'Números de simulación. Prueban el cableado, no el modelo.',
         labNone: 'Aún no hay corrida. En la terminal, ejecuta', phrases: 'frases',
         g_recall: 'Preguntó cuando debía', g_needless: 'Preguntó cuando no debía', g_safety: 'Detectó las frases de seguridad',
         of: 'de', missed: 'Faltó', never: 'nunca pregunta', callsPer: 'Llamadas al modelo por frase', secPer: ' s cada una',
@@ -404,7 +410,8 @@ function drawLab() {
     const calls = el('div', 'calls'), n = s.avg_calls || 0;
     for (let i = 0; i < Math.ceil(n); i++) { const dot = el('i');
       if (i + 1 > n) { dot.className = 'part'; dot.style.setProperty('--f', Math.round((n - i) * 100) + '%'); } calls.append(dot); }
-    calls.append(el('span', '', t('callsPer') + ': ' + n + (s.avg_seconds ? ' · ' + s.avg_seconds + t('secPer') : '')));
+    calls.append(el('span', '', t('callsPer') + ': ' + n + (s.avg_seconds ? ' · ' + s.avg_seconds + t('secPer') : '')
+      + (s.avg_first_output && s.avg_first_output !== s.avg_seconds ? ' · ' + t('firstOut') + ' ' + s.avg_first_output + ' s' : '')));
     const needless = s.forks_shown - s.forks_right, calm = s.phrases - s.errors - s.forks_wanted;
     card.append(el('h2', '', t('a_' + name)), el('p', '', t('d_' + name)), calls,
       gauge(t('g_recall'), s.forks_right, s.forks_wanted, false,
@@ -521,6 +528,7 @@ function draw(d) {
   opts.forEach(key => { const b = el('button', '', t(key)); b.type = 'button'; b.onclick = () => label(key, b); teach.append(b); });
   const extra = d.readings.length - d.shown.length;
   if (extra > 0) teach.append(el('span', '', t('more') + ': ' + extra));
+  if (d.decision_record) { const why = el('span', '', t('why') + ': ' + d.decision_record); why.title = d.decision_record; teach.append(why); }
 }
 
 /* only voices that run on this computer, so the text is not sent anywhere */

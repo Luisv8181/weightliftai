@@ -74,7 +74,7 @@ Translocal is also a bench for comparing ways to build the same tool. It is a
 local, experimental cousin of Optimust Connect: one Gemma model on this
 computer, no cloud provider, and nothing here is wired into Connect.
 
-Five architectures answer the same question for the same phrases: say one
+Seven architectures answer the same question for the same phrases: say one
 thing, or stop and ask.
 
 | Name | What it does | Model calls |
@@ -84,6 +84,8 @@ thing, or stop and ask.
 | `library-gate` | Asks only about words the Library knows have two senses. Closest to how Connect forks today. | 1 or 4 |
 | `council` | Reader, three critics, a judge in plain code. | 4 |
 | `speculative` | Starts the plain answer and the Reader together. Shows the plain answer only if the Reader found one reading; otherwise the critics run at the same time. The guess is never shown when readings split. | 2 or 5 |
+| `trigger` | Translates twice at different settings. Looks closer when the two disagree, the Library flags a word, or a risk word appears. Writes a one-line decision record. | 2 or 6 |
+| `realtime` | For live speech. Deciding to look closer costs no model call (Library and risk words only). Plain phrases go out at once; a flagged phrase waits for the critics up to 4 seconds and never shows its quick guess. | 1 or 4 |
 
     python lab.py --mock           # check the wiring
     python lab.py                  # the real run, on Gemma
@@ -104,6 +106,17 @@ architecture, who answered, and what was shown. `python lab.py choices` counts
 them, including how often a person picked the reading the machine had ranked
 first. Nothing learns from these yet. That is the next experiment, and it
 needs a shuffled-label control and a no-label control before any claim.
+
+**Live speech pieces.** `realtime` comes with two helpers the voice version
+will need: `commit()` cuts a stream of words into segments at end
+punctuation, pauses or length, and `Session` keeps the last few turns of one
+conversation in memory so the Reader can use them. Try the first with
+`python lab.py stream "Oye profe | mi papá me va a matar."` (`|` marks a pause).
+
+**One rule changed from the proposals these came from.** Published real-time
+designs release a quick translation and fix it later. Here a phrase that a
+signal flagged never shows its quick guess; the screen says it is checking.
+The risk-word list in `lab.py` is a model draft and needs a speaker's review.
 
 **Read the numbers honestly.** The stand-in model only knows Library words, so
 on `--mock` every architecture misses phrases like "Mi papá me va a matar".

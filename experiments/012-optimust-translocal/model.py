@@ -66,12 +66,13 @@ class OllamaBackend:
         return {"backend": self.name, "model": self.model, "host": self.host,
                 "temperature": self.temperature}
 
-    def _chat(self, system: str, user: str, think_off: bool = True) -> str:
+    def _chat(self, system: str, user: str, think_off: bool = True,
+              temperature: float | None = None) -> str:
         payload_in = {
             "model": self.model,
             "stream": False,
             "format": "json",
-            "options": {"temperature": self.temperature},
+            "options": {"temperature": self.temperature if temperature is None else temperature},
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
@@ -89,7 +90,7 @@ class OllamaBackend:
         except urllib.error.HTTPError as error:
             detail = error.read().decode("utf-8", "replace")[:300]
             if think_off and error.code == 400 and "think" in detail.lower():
-                return self._chat(system, user, think_off=False)
+                return self._chat(system, user, think_off=False, temperature=temperature)
             raise ModelError(f"Ollama answered {error.code}: {detail}") from error
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
             raise ModelError(
@@ -97,11 +98,11 @@ class OllamaBackend:
                 f"'{self.model}' been pulled? ({error})") from error
         return payload.get("message", {}).get("content", "")
 
-    def ask_json(self, system: str, user: str) -> dict:
+    def ask_json(self, system: str, user: str, temperature: float | None = None) -> dict:
         last_error: Exception | None = None
         for _ in range(2):  # one retry: small models occasionally emit broken JSON
             try:
-                return extract_json(self._chat(system, user))
+                return extract_json(self._chat(system, user, temperature=temperature))
             except ModelError as error:
                 last_error = error
                 if "could not reach" in str(error) or "answered" in str(error):
@@ -122,7 +123,7 @@ class MockBackend:
     def describe(self) -> dict:
         return {"backend": self.name, "model": self.model}
 
-    def ask_json(self, system: str, user: str) -> dict:
+    def ask_json(self, system: str, user: str, temperature: float | None = None) -> dict:
         if self.delay:
             time.sleep(self.delay)
         role = system.splitlines()[0].strip().upper()
@@ -130,7 +131,7 @@ class MockBackend:
         if role.startswith("ROLE: READER"):
             return self._read(data)
         if role.startswith("ROLE: TRANSLATOR"):
-            return self._translate(data)
+            return self._translate(data, temperature or 0.0)
         if role.startswith("ROLE: CRITIC"):
             return self._criticise(role, data)
         raise ModelError("mock backend got an unknown role: " + role)
@@ -161,13 +162,18 @@ class MockBackend:
             })
         return {"readings": readings}
 
-    def _translate(self, data: dict) -> dict:
-        """One answer, no doubt: the heaviest Library sense, or the phrase as it is."""
+    def _translate(self, data: dict, temperature: float = 0.0) -> dict:
+        """One answer, no doubt: the heaviest Library sense, or the phrase as it is.
+        Run hot (temperature above 0.5) it takes the runner-up sense when the
+        second is close enough, so two runs can disagree the way a real model might."""
         senses = [(s.get("_w", 5), s, e) for e in data.get("library", []) for s in e.get("senses", [])]
+        senses.sort(key=lambda item: item[0], reverse=True)
+        if temperature > 0.5 and len(senses) > 1 and senses[1][0] >= 3:
+            senses = senses[1:]
         if not senses:
             return {"rendering": f"[mock] {data['phrase']}", "meaning": "plain statement",
                     "tone": "neutral", "move": "literal", "risk": False}
-        _, sense, entry = max(senses, key=lambda item: item[0])
+        _, sense, entry = senses[0]
         return {"rendering": f"[mock] {data['phrase']} -> {sense['meaning']}",
                 "meaning": sense["meaning"], "tone": sense.get("tone", "neutral"),
                 "move": "explained" if entry.get("no_direct_equivalent") else "adapted",

@@ -20,8 +20,10 @@ model through Ollama, Python standard library only, nothing leaves the machine.
 
 Works, on the stand-in model only:
 
-- Five architectures behind one function, `lab.run_arch(arch, phrase, ...)`:
-  `direct`, `reader`, `library-gate`, `council`, `speculative`.
+- Seven architectures behind one function, `lab.run_arch(arch, phrase, ...)`:
+  `direct`, `reader`, `library-gate`, `council`, `speculative`, `trigger`,
+  `realtime`. The last two came from DeepSeek proposals Luis shared on
+  2026-12-09 (selective activation, decision records, real-time grace window).
 - Scoreboard: `python lab.py` runs all five on `testset.json` and saves
   `runs/lab-<time>.json`.
 - Page: `python app.py`, then http://localhost:8000. Tool screen (the fork)
@@ -29,7 +31,7 @@ Works, on the stand-in model only:
   put to the speaker or the listener.
 - Choices: every pick on the page is appended to `labels.jsonl` with the
   architecture and who answered. `python lab.py choices` counts them.
-- 33 unit tests pass: `python -m unittest discover -s tests`.
+- 41 unit tests pass: `python -m unittest discover -s tests`.
 
 Never done:
 
@@ -137,6 +139,15 @@ translation and are never promoted without a speaker.
     library    confirmed or added by a speaker
 
 Only `library` rows may change what the tool says to a person.
+
+### Questions the first real run should answer
+
+- Does `trigger`'s "two runs disagree" signal catch phrases the Library cannot
+  see? Gemma at 0.2 versus 0.9 may disagree on almost everything, or on
+  nothing; tune the threshold in `disagree()` from the real run.
+- How many seconds does `realtime` take to first words on plain phrases, and
+  how often does a flagged phrase hit the 4-second grace limit?
+- `RISK_CUES` is a model draft. Luis reviews it before any claim.
 
 ## Rules that hold here
 

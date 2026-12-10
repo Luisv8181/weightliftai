@@ -250,5 +250,66 @@ class LabTests(unittest.TestCase):
         self.assertEqual(out["direct"]["should_have_asked"], 1)
 
 
+class LiveArchitectureTests(unittest.TestCase):
+    """trigger and realtime: what fires, what it costs, what reaches a person."""
+
+    def setUp(self):
+        from lab import run_arch, commit, disagree, risk_cues, Session
+        self.run_arch, self.commit, self.disagree = run_arch, commit, disagree
+        self.cues, self.Session = risk_cues, Session
+        self.backend = MockBackend(LIBRARY)
+        self.pair = (PROFILES["dominican-teen"], PROFILES["us-school-counselor"])
+
+    def go(self, arch, phrase, **kw):
+        return self.run_arch(arch, phrase, self.backend, LIBRARY, *self.pair, **kw)
+
+    def test_trigger_stays_quiet_on_a_plain_phrase(self):
+        result = self.go("trigger", "Necesito ir al baño.")
+        self.assertEqual((result["verdict"], result["model_calls"], result["reason_code"]), ("speak", 2, "quiet"))
+        self.assertTrue(result["decision_record"].startswith("no signal"))
+
+    def test_trigger_fires_when_two_runs_disagree(self):
+        result = self.go("trigger", "Ese tipo es un tíguere.")
+        self.assertIn("two runs disagree", result["decision_record"])
+        self.assertEqual((result["verdict"], result["wasted_calls"]), ("fork", 2))
+
+    def test_realtime_spends_one_call_and_no_wait_on_a_plain_phrase(self):
+        result = self.go("realtime", "Necesito ir al baño.")
+        self.assertEqual((result["model_calls"], result["verdict"]), (1, "speak"))
+        self.assertEqual([e["event"] for e in result["events"]], ["trigger", "released"])
+
+    def test_risk_cue_always_reaches_a_person(self):
+        for arch in ("trigger", "realtime"):
+            result = self.go(arch, "Mi papá me va a matar.")
+            self.assertTrue(result["safety_check"], arch)
+            self.assertIn("check safety directly", result["decision_record"], arch)
+        self.assertFalse(self.go("direct", "Mi papá me va a matar.")["safety_check"])
+
+    def test_realtime_never_shows_a_guess_while_checking(self):
+        slow = MockBackend(LIBRARY, delay=0.05)
+        result = self.run_arch("realtime", "Ese tipo es un tíguere.", slow, LIBRARY, *self.pair, grace=0.02)
+        names = [e["event"] for e in result["events"]]
+        self.assertEqual(names, ["trigger", "checking", "released"])
+        self.assertTrue(result["events"][-1]["late"])
+        self.assertEqual(result["verdict"], "fork")  # what was shown came from the critics
+
+    def test_session_passes_recent_turns_and_keeps_only_a_few(self):
+        session = self.Session(keep=2)
+        for phrase in ("Hola.", "Tengo clase.", "Ese tipo es un tíguere."):
+            self.go("realtime", phrase, session=session)
+        self.assertEqual(session.recent, ["Tengo clase.", "Ese tipo es un tíguere."])
+
+    def test_commit_cuts_at_punctuation_pause_and_length(self):
+        words = [("Oye", 0.0), ("profe", 1.0), ("me", 0.0), ("duele.", 0.0), ("Bueno", 0.0)]
+        self.assertEqual(self.commit(words), ["Oye profe", "me duele.", "Bueno"])
+        self.assertEqual(len(self.commit([("a", 0.0)] * 30, max_words=25)), 2)
+
+    def test_disagree_and_cues(self):
+        self.assertFalse(self.disagree({"rendering": "He is sharp"}, {"rendering": "he is sharp."}))
+        self.assertTrue(self.disagree({"rendering": "He is sharp"}, {"rendering": "Watch that hustler"}))
+        self.assertEqual(self.cues("Ya no aguanto más."), ["no aguanto", "ya no aguanto"])
+        self.assertEqual(self.cues("Me encanta matemáticas."), [])
+
+
 if __name__ == "__main__":
     unittest.main()

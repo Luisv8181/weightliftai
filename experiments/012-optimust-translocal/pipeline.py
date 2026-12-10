@@ -17,7 +17,7 @@ from pathlib import Path
 from model import ModelError, normalise
 
 HERE = Path(__file__).parent
-PROMPT_VERSION = "v0.2"
+PROMPT_VERSION = "v0.3"
 NAME = "Optimust Translocal"
 
 
@@ -56,6 +56,7 @@ Rules:
 - Usually there is ONE reading. Give two or three only when the words alone
   truly leave the meaning or the tone open. Never invent readings to look thorough.
 - LIBRARY entries are evidence from the speaker's community. They outrank your own guess.
+- RECENT, when present, is what was said just before. Use it to decide what this phrase means.
 - For each reading give:
   meaning   - plain English: what the speaker means under this reading
   tone      - a few words (for example: affectionate, annoyed, joking, worried)
